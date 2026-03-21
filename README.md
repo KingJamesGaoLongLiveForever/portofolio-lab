@@ -11,6 +11,7 @@ This repository currently contains the Sprint 1 planning and design package for 
 - Project requirements: `docs/requirements.md`
 - Backlog and issue seed list: `docs/backlog.md`
 - Paper prototype screens: `docs/paper_prototypes.md`
+- Individual prototype submissions: `prototype/`
 - Initial design: `docs/initial_design.md`
 - Weekly meeting schedule: `docs/meeting_schedule.md`
 - UML class diagram: `docs/uml_diagram.md`
@@ -46,6 +47,7 @@ The team meets every Wednesday at 6:00 PM for sprint planning, progress review, 
 ```text
 .
 ├── README.md
+├── prototype/
 └── docs
     ├── backlog.md
     ├── initial_design.md
