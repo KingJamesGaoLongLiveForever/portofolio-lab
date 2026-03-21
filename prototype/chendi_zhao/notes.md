@@ -81,7 +81,6 @@ Some challenges I faced during this work were:
 
 For the next sprint, I plan to:
 
-- Refine the exact metrics shown on the analysis page based on feedback from the team and TA.
 - Explore alternate layouts for smaller screens or narrower browser windows.
 - Work with teammates to align the analysis page with the dashboard and reports pages so the navigation between them feels natural.
 
