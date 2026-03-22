@@ -7,19 +7,19 @@
   <link rel="stylesheet" href="./prototype_style.css" />
 </head>
 <body>
-  <div class="form-page">
-    <div class="form-side">
+  <div class="auth-shell">
+    <div class="auth-panel">
       <div class="brand">
         <div class="brand-badge"></div>
         <div>PortfolioLab</div>
       </div>
 
-      <div class="form-panel card" style="max-width: 500px;">
-        <div class="eyebrow">Secure access</div>
-        <h1>Log in to your portfolio workspace.</h1>
+      <div class="auth-card card">
+        <div class="eyebrow">Secure access with live portfolio context</div>
+        <h1>Enter a workspace built for better financial decisions.</h1>
         <p>
-          Review your practice portfolio, check your benchmark performance, and continue trading
-          with guided analysis.
+          Access a simulation environment where market movement, portfolio insight, and guided
+          learning all appear in the same place.
         </p>
 
         <div class="field">
@@ -47,46 +47,81 @@
       </div>
     </div>
 
-    <div class="visual-side">
-      <div class="card visual-card">
-        <div class="login-layout">
+    <div class="auth-visual">
+      <div class="card visual-card showcase-card accent-card">
+        <div class="row space-between">
+          <div>
+            <div class="muted">Live account preview</div>
+            <div style="font-size: 28px; font-weight: 700; margin-top: 8px;">PortfolioLab signal board</div>
+          </div>
+          <div class="status-pill">Market session active</div>
+        </div>
+
+        <div class="insight-grid">
           <div class="glass-box">
-            <div class="muted" style="margin-bottom: 10px;">Market overview</div>
-            <div style="font-size: 30px; font-weight: 700; margin-bottom: 16px;">Daily watchlist</div>
-            <div class="ticker"><span>NVDA</span><span class="green">+3.82%</span></div>
-            <div class="ticker"><span>AAPL</span><span class="green">+1.14%</span></div>
-            <div class="ticker"><span>SPY</span><span class="green">+0.92%</span></div>
-            <div class="ticker"><span>TSLA</span><span style="color: var(--danger);">-1.37%</span></div>
+            <div class="muted" style="margin-bottom: 10px;">Performance wave</div>
+            <div class="chart" style="height: 220px;">
+              <div class="chart-badge">Dynamic render</div>
+              <canvas width="500" height="260" data-points="72,70,74,81,78,86,92,90,98,105,118" data-palette="green"></canvas>
+            </div>
           </div>
 
           <div class="glass-box">
-            <div class="muted" style="margin-bottom: 10px;">Portfolio preview</div>
-            <div style="font-size: 30px; font-weight: 700; margin-bottom: 16px;">$124,980</div>
-            <div class="metric-list">
-              <div class="metric-item"><span>Today's return</span><span class="green">+2.4%</span></div>
-              <div class="metric-item"><span>Sharpe ratio</span><span>1.36</span></div>
-              <div class="metric-item"><span>Benchmark</span><span>SPY +1.9%</span></div>
+            <div class="muted" style="margin-bottom: 10px;">Watchlist momentum</div>
+            <div class="ticker">
+              <div class="ticker-symbol"><strong>NVDA</strong><span class="ticker-meta">AI leaders</span></div>
+              <span class="green">+3.82%</span>
+            </div>
+            <div class="ticker">
+              <div class="ticker-symbol"><strong>AAPL</strong><span class="ticker-meta">Consumer tech</span></div>
+              <span class="green">+1.14%</span>
+            </div>
+            <div class="ticker">
+              <div class="ticker-symbol"><strong>SPY</strong><span class="ticker-meta">Benchmark</span></div>
+              <span class="green">+0.92%</span>
+            </div>
+            <div class="ticker">
+              <div class="ticker-symbol"><strong>TSLA</strong><span class="ticker-meta">High volatility</span></div>
+              <span style="color: var(--danger);">-1.37%</span>
             </div>
           </div>
         </div>
 
-        <div class="inner-panel" style="margin-top: 18px;">
-          <div class="row space-between" style="margin-bottom: 12px;">
-            <div>
-              <div class="muted">High-end learning experience</div>
-              <div style="font-size: 24px; font-weight: 700; margin-top: 6px;">A Robinhood-inspired layout with more teaching value</div>
+        <div class="login-layout">
+          <div class="glass-box">
+            <div class="muted" style="margin-bottom: 12px;">Allocation signal</div>
+            <div class="heat-bars">
+              <div class="heat-row">
+                <span>Growth</span>
+                <div class="heat-track"><div class="heat-fill" style="width: 78%;"></div></div>
+                <strong>78%</strong>
+              </div>
+              <div class="heat-row">
+                <span>Index</span>
+                <div class="heat-track"><div class="heat-fill" style="width: 52%;"></div></div>
+                <strong>52%</strong>
+              </div>
+              <div class="heat-row">
+                <span>Cash</span>
+                <div class="heat-track"><div class="heat-fill" style="width: 18%;"></div></div>
+                <strong>18%</strong>
+              </div>
             </div>
-            <div class="btn btn-secondary">Live analytics</div>
           </div>
 
-          <div class="chart">
-            <svg viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg">
-              <path d="M0 112 C24 100, 58 92, 86 82 S140 58, 172 64 S225 96, 252 62 S286 26, 300 18" fill="none" stroke="#1ed760" stroke-width="4" stroke-linecap="round"/>
-            </svg>
+          <div class="glass-box">
+            <div class="muted" style="margin-bottom: 10px;">Learning insight</div>
+            <div style="font-size: 30px; font-weight: 700; margin-bottom: 14px;" data-live-number="124980" data-prefix="$" data-decimals="0">$0</div>
+            <div class="metric-list">
+              <div class="metric-item"><span>Today's return</span><span class="green">+2.4%</span></div>
+              <div class="metric-item"><span>Sharpe ratio</span><span>1.36</span></div>
+              <div class="metric-item"><span>Benchmark gap</span><span class="green">+0.5%</span></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
+  <script src="./prototype_app.js"></script>
 </body>
 </html>
