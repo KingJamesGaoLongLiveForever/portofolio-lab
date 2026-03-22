@@ -218,6 +218,13 @@ function initRevealObserver() {
     return;
   }
 
+  elements.forEach((element) => {
+    const rect = element.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) {
+      element.classList.add("is-visible");
+    }
+  });
+
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -278,6 +285,8 @@ function initStoryScroll() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  document.body.classList.add("js-motion");
+
   mountAmbientScene();
 
   document.querySelectorAll("canvas[data-points]").forEach((canvas) => {
