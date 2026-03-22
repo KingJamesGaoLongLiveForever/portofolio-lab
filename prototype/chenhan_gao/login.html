@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortfolioLab - Log In</title>
+  <link rel="stylesheet" href="./prototype_style.css" />
+</head>
+<body>
+  <div class="form-page">
+    <div class="form-side">
+      <div class="brand">
+        <div class="brand-badge"></div>
+        <div>PortfolioLab</div>
+      </div>
+
+      <div class="form-panel card" style="max-width: 500px;">
+        <div class="eyebrow">Secure access</div>
+        <h1>Log in to your portfolio workspace.</h1>
+        <p>
+          Review your practice portfolio, check your benchmark performance, and continue trading
+          with guided analysis.
+        </p>
+
+        <div class="field">
+          <label>Email or username</label>
+          <input class="input" value="cg402" />
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <input class="input" value="••••••••••" />
+        </div>
+
+        <div class="form-footer" style="margin-top: 4px; margin-bottom: 18px;">
+          <span>Remember this device</span>
+          <span class="muted">Forgot password?</span>
+        </div>
+
+        <a class="btn btn-primary" href="./home.html" style="width: 100%;">Log in</a>
+        <div class="helper">Protected access for market simulation and account reporting.</div>
+
+        <div class="form-footer">
+          <span>New to PortfolioLab?</span>
+          <a class="btn btn-secondary" href="./signup.html">Create account</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="visual-side">
+      <div class="card visual-card">
+        <div class="login-layout">
+          <div class="glass-box">
+            <div class="muted" style="margin-bottom: 10px;">Market overview</div>
+            <div style="font-size: 30px; font-weight: 700; margin-bottom: 16px;">Daily watchlist</div>
+            <div class="ticker"><span>NVDA</span><span class="green">+3.82%</span></div>
+            <div class="ticker"><span>AAPL</span><span class="green">+1.14%</span></div>
+            <div class="ticker"><span>SPY</span><span class="green">+0.92%</span></div>
+            <div class="ticker"><span>TSLA</span><span style="color: var(--danger);">-1.37%</span></div>
+          </div>
+
+          <div class="glass-box">
+            <div class="muted" style="margin-bottom: 10px;">Portfolio preview</div>
+            <div style="font-size: 30px; font-weight: 700; margin-bottom: 16px;">$124,980</div>
+            <div class="metric-list">
+              <div class="metric-item"><span>Today's return</span><span class="green">+2.4%</span></div>
+              <div class="metric-item"><span>Sharpe ratio</span><span>1.36</span></div>
+              <div class="metric-item"><span>Benchmark</span><span>SPY +1.9%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inner-panel" style="margin-top: 18px;">
+          <div class="row space-between" style="margin-bottom: 12px;">
+            <div>
+              <div class="muted">High-end learning experience</div>
+              <div style="font-size: 24px; font-weight: 700; margin-top: 6px;">A Robinhood-inspired layout with more teaching value</div>
+            </div>
+            <div class="btn btn-secondary">Live analytics</div>
+          </div>
+
+          <div class="chart">
+            <svg viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 112 C24 100, 58 92, 86 82 S140 58, 172 64 S225 96, 252 62 S286 26, 300 18" fill="none" stroke="#1ed760" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
