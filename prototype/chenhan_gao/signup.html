@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortfolioLab - Sign Up</title>
+  <link rel="stylesheet" href="./prototype_style.css" />
+</head>
+<body>
+  <div class="form-page">
+    <div class="form-side">
+      <div class="brand">
+        <div class="brand-badge"></div>
+        <div>PortfolioLab</div>
+      </div>
+
+      <div class="form-panel card">
+        <div class="eyebrow">Create your portfolio workspace</div>
+        <h1>Set up a profile for structured investing practice.</h1>
+        <p>
+          Build a learning account that combines simulated trading, portfolio feedback, and
+          decision support from the first session.
+        </p>
+
+        <div class="two-col">
+          <div class="field">
+            <label>First name</label>
+            <input class="input" value="Chenhan" />
+          </div>
+          <div class="field">
+            <label>Last name</label>
+            <input class="input" value="Gao" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Email address</label>
+          <input class="input" value="chenhan.gao@duke.edu" />
+        </div>
+
+        <div class="field">
+          <label>Username</label>
+          <input class="input" value="cg402" />
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label>Password</label>
+            <input class="input" value="••••••••••" />
+          </div>
+          <div class="field">
+            <label>Confirm password</label>
+            <input class="input" value="••••••••••" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Learning focus</label>
+          <input class="input" value="Portfolio analysis and trading basics" />
+        </div>
+
+        <a class="btn btn-primary" href="./login.html" style="width: 100%; margin-top: 8px;">Create account</a>
+        <div class="helper">By continuing, you agree to use PortfolioLab for educational simulation only.</div>
+
+        <div class="form-footer">
+          <span>Already have an account?</span>
+          <a class="btn btn-secondary" href="./login.html">Log in</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="visual-side">
+      <div class="card visual-card">
+        <div class="row space-between" style="margin-bottom: 18px;">
+          <div>
+            <div class="muted">What the account unlocks</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 8px;">Your first week inside PortfolioLab</div>
+          </div>
+          <div class="status-pill">Simulation ready</div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Virtual starting balance</div>
+            <div class="kpi-value" data-live-number="1000000" data-prefix="$" data-decimals="0">$0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Watchlist slots</div>
+            <div class="kpi-value">20</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Weekly reports</div>
+            <div class="kpi-value green">Ready</div>
+          </div>
+        </div>
+
+        <div class="inner-panel" style="margin-bottom: 14px;">
+          <div class="muted" style="margin-bottom: 10px;">Built for guided practice</div>
+          <div class="metric-list">
+            <div class="metric-item"><span>Trade explanations</span><span>Enabled</span></div>
+            <div class="metric-item"><span>Benchmark comparison</span><span>SPY</span></div>
+            <div class="metric-item"><span>Learning prompts</span><span>Active</span></div>
+          </div>
+        </div>
+
+        <div class="inner-panel">
+          <div class="muted" style="margin-bottom: 10px;">Growth preview</div>
+          <div class="chart">
+            <div class="chart-badge">Animated onboarding view</div>
+            <canvas width="420" height="220" data-points="28,31,30,34,39,44,48,53,57,61,67" data-palette="blue"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="./prototype_app.js"></script>
+</body>
+</html>

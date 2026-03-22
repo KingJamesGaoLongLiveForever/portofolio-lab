@@ -20,7 +20,7 @@ In this sprint, I worked on the first three user interface screens for Portfolio
 2. I designed the registration page for new users.
 3. I designed the login page for returning users.
 
-My goal was to make the first part of the user experience simple, clear, and easy to follow.
+My goal was to make the first part of the user experience clear, premium, and visually strong while still keeping it easy to follow.
 
 ## How I Designed Them
 
@@ -29,38 +29,40 @@ I first looked at the project requirements and focused on the screens that a new
 When designing these screens, I tried to:
 
 - make the main actions easy to see
-- keep the layout simple
+- create a more premium financial product feel
 - reduce extra information
 - help the user move from one step to the next without confusion
+- add dynamic visual elements so the screens feel more like a modern product prototype
 
 ## Why I Designed Them This Way
 
 I wanted these screens to follow basic UX ideas from class:
 
 - **Clarity:** users should quickly understand what the page is for
-- **Consistency:** buttons and layout should feel similar across screens
+- **Consistency:** buttons, colors, and layout should feel similar across screens
 - **Usability:** users should be able to sign up or log in in a few simple steps
 - **Simplicity:** the page should not feel crowded
+- **Visual hierarchy:** the most important actions and information should stand out first
 
 ## Screen Details
 
 ### Screen 1: Home Page for Unauthenticated Users
 
 - Purpose: Introduce PortfolioLab and guide users to sign up or log in
-- Main elements: project name, short description, sign up button, log in button
-- Why it is important: This is the first page users see, so it should be simple and welcoming
+- Main elements: project name, product message, sign up button, log in button, portfolio preview, dynamic chart
+- Why it is important: This is the first page users see, so it should feel professional, modern, and easy to understand
 
 ### Screen 2: Registration Page
 
 - Purpose: Allow a new user to create an account
-- Main elements: name, email, password, confirm password, create account button
+- Main elements: name, email, username, password, confirm password, create account button, onboarding preview
 - Why it is important: A clear registration page helps new users join the platform easily
 
 ### Screen 3: User Authentication Page
 
 - Purpose: Allow an existing user to log in
-- Main elements: email or username field, password field, log in button, link to sign up
-- Why it is important: This page allows returning users to access their account and continue using the platform
+- Main elements: email or username field, password field, log in button, link to sign up, dynamic market and portfolio preview
+- Why it is important: This page allows returning users to access their account while also showing a high-quality product identity
 
 ## Test Cases
 
@@ -86,13 +88,13 @@ I wanted these screens to follow basic UX ideas from class:
 
 Some challenges I faced during this work were:
 
-- deciding how much information to show on the home page
-- keeping the screens simple while still including the required parts
+- deciding how to make the pages feel premium without making them too crowded
+- balancing visual design with clarity and usability
 
 ## Next Steps
 
 For the next sprint, I plan to:
 
 - improve these screens based on feedback
-- connect these screens more clearly to the dashboard and later user flow
-- help design later pages such as the analysis page and reporting page
+- make the transitions between screens feel even more consistent
+- continue the same design system for later pages such as analysis and reporting
