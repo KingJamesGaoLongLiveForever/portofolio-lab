@@ -10,6 +10,7 @@ This folder is for individual prototype submissions.
 
 ## Team Members
 
+- `chenhan_gao` - Chenhan Gao (`cg402`)
 - `chendi_zhao` - Chendi Zhao (`cz240`)
 - `michael_shen` - Michael Shen (`mrs177`)
 - `janson_xu` - Janson Xu (`zx159`)
