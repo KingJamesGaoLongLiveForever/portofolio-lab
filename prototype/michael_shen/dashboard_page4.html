@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PortfolioLab — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0b0f1a;
+  --bg2:      #0f1421;
+  --card:     #111827;
+  --card2:    #161f30;
+  --card3:    #1a2540;
+  --green:    #22c55e;
+  --green-d:  #16a34a;
+  --green-bg: rgba(34,197,94,0.1);
+  --green-border: rgba(34,197,94,0.25);
+  --red:      #ef4444;
+  --amber:    #f59e0b;
+  --blue:     #60a5fa;
+  --white:    #ffffff;
+  --text:     rgba(255,255,255,0.88);
+  --muted:    rgba(255,255,255,0.5);
+  --dim:      rgba(255,255,255,0.28);
+  --border:   rgba(255,255,255,0.07);
+  --radius:   14px;
+  --radius-sm: 8px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* NAV */
+nav {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  height: 58px;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  gap: 4px;
+}
+.logo { display: flex; align-items: center; gap: 10px; margin-right: 40px; }
+.logo-dot {
+  width: 28px; height: 28px; background: var(--green); border-radius: 50%;
+  box-shadow: 0 0 16px rgba(34,197,94,0.4);
+}
+.logo-text { font-size: 16px; font-weight: 700; color: var(--white); letter-spacing: -0.3px; }
+.nav-link {
+  padding: 7px 16px; font-size: 14px; font-weight: 400;
+  color: var(--muted); border-radius: var(--radius-sm); cursor: pointer;
+}
+.nav-link:hover { color: var(--text); }
+.nav-link.active { color: var(--white); font-weight: 500; }
+.nav-spacer { flex: 1; }
+.nav-user { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--green-bg); border: 1.5px solid var(--green-border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--green); font-weight: 600;
+}
+
+/* LAYOUT */
+.page { max-width: 1200px; margin: 0 auto; padding: 32px 32px 80px; }
+
+/* CARD */
+.card { background: var(--card); border-radius: var(--radius); overflow: hidden; }
+.card-header {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-title {
+  font-size: 11px; font-weight: 600; color: var(--dim);
+  letter-spacing: 0.8px; text-transform: uppercase;
+}
+
+/* STAT CARDS */
+.stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 20px; }
+.stat-card { background: var(--card); border-radius: var(--radius); padding: 22px 24px; }
+.stat-lbl { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 10px; }
+.stat-val { font-size: 28px; font-weight: 700; color: var(--white); letter-spacing: -0.8px; margin-bottom: 6px; }
+.stat-delta { font-size: 13px; font-weight: 500; }
+.pos { color: var(--green); }
+.neg-c { color: var(--red); }
+
+/* HOLDINGS + PIE */
+.dash-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-bottom: 16px; }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; }
+thead tr { border-bottom: 1px solid var(--border); }
+th {
+  padding: 12px 16px; font-size: 11px; font-weight: 600;
+  color: var(--dim); text-align: left; letter-spacing: 0.6px; text-transform: uppercase;
+}
+td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.tick { font-size: 14px; font-weight: 700; color: var(--white); }
+.co-name { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.spark { display: inline-block; width: 64px; height: 24px; vertical-align: middle; }
+
+.analyze-btn {
+  font-size: 12px; font-weight: 600;
+  border: 1.5px solid var(--green-border); color: var(--green);
+  background: var(--green-bg); padding: 5px 12px; border-radius: 6px;
+  cursor: pointer; transition: all 0.15s;
+}
+.analyze-btn:hover { background: rgba(34,197,94,0.18); }
+
+/* PIE */
+.pie-wrap { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.pie-ring {
+  width: 152px; height: 152px; border-radius: 50%;
+  background: conic-gradient(
+    #22c55e 0deg 118deg, #60a5fa 118deg 198deg,
+    #f59e0b 198deg 262deg, #a78bfa 262deg 318deg, #1a2540 318deg 360deg
+  );
+  position: relative;
+}
+.pie-hole {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 72px; height: 72px; border-radius: 50%; background: var(--card);
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.4;
+}
+.legend { width: 100%; }
+.leg-item { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.leg-name { flex: 1; font-size: 13px; color: var(--muted); font-weight: 500; }
+.leg-pct { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; }
+
+/* TREND CHART */
+.port-chart { padding: 20px 24px 14px; height: 148px; }
+.port-chart svg { width: 100%; height: 100%; overflow: visible; }
+.cl { font-family: 'JetBrains Mono', monospace; fill: rgba(255,255,255,0.2); font-size: 9px; }
+
+.time-toggle {
+  display: flex; background: var(--card2); border-radius: 6px; overflow: hidden; padding: 2px; gap: 2px;
+}
+.tt-btn {
+  padding: 4px 12px; font-size: 11px; font-weight: 600; color: var(--dim);
+  background: transparent; border: none; cursor: pointer; border-radius: 4px; transition: all 0.15s;
+}
+.tt-btn:hover { color: var(--muted); }
+.tt-btn.act { background: var(--card3); color: var(--white); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><div class="logo-dot"></div><span class="logo-text">PortfolioLab</span></div>
+  <div class="nav-link active">Dashboard</div>
+  <div class="nav-link">Markets</div>
+  <div class="nav-link">Analyze</div>
+  <div class="nav-link">History</div>
+  <div class="nav-link">Reports</div>
+  <div class="nav-spacer"></div>
+  <div class="nav-user"><div class="avatar">JS</div>J. Smith</div>
+</nav>
+
+<div class="page">
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-lbl">Virtual Cash Balance</div>
+      <div class="stat-val">$842,300</div>
+      <div class="stat-delta pos">Available to invest</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Portfolio Market Value</div>
+      <div class="stat-val">$163,480</div>
+      <div class="stat-delta pos">▲ +$2,140 today (+1.33%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Total P&L — All Time</div>
+      <div class="stat-val">+$5,780</div>
+      <div class="stat-delta pos">▲ +3.67% since inception</div>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Current Holdings</span>
+        <span style="font-size:13px;font-weight:600;color:var(--green);cursor:pointer;">+ New Analysis</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Ticker</th><th>Shares</th><th>Avg Cost</th>
+            <th>Price</th><th>Value</th><th>P&L</th><th>30d</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="tick">AAPL</div><div class="co-name">Apple Inc.</div></td>
+            <td class="mono">50</td><td class="mono">$182.40</td><td class="mono">$188.90</td>
+            <td class="mono">$9,445</td>
+            <td class="mono pos">+$325<br><span style="font-size:10px">+3.6%</span></td>
+            <td><svg class="spark" viewBox="0 0 64 24"><polyline points="0,20 10,17 22,18 32,12 44,8 54,5 64,3" stroke="#22c55e" stroke-width="1.5" fill="none"/></svg></td>
+            <td><button class="analyze-btn">Analyze →</button></td>
+          </tr>
+          <tr>
+            <td><div class="tick">MSFT</div><div class="co-name">Microsoft Corp.</div></td>
+            <td class="mono">30</td><td class="mono">$410.00</td><td class="mono">$418.20</td>
+            <td class="mono">$12,546</td>
+            <td class="mono pos">+$246<br><span style="font-size:10px">+2.0%</span></td>
+            <td><svg class="spark" viewBox="0 0 64 24"><polyline points="0,15 12,16 22,12 34,13 44,9 54,6 64,4" stroke="#22c55e" stroke-width="1.5" fill="none"/></svg></td>
+            <td><button class="analyze-btn">Analyze →</button></td>
+          </tr>
+          <tr>
+            <td><div class="tick">TSLA</div><div class="co-name">Tesla Inc.</div></td>
+            <td class="mono">20</td><td class="mono">$265.00</td><td class="mono">$248.10</td>
+            <td class="mono">$4,962</td>
+            <td class="mono neg-c">−$338<br><span style="font-size:10px">−6.4%</span></td>
+            <td><svg class="spark" viewBox="0 0 64 24"><polyline points="0,4 10,7 22,10 32,13 44,17 54,20 64,22" stroke="#ef4444" stroke-width="1.5" fill="none"/></svg></td>
+            <td><button class="analyze-btn">Analyze →</button></td>
+          </tr>
+          <tr>
+            <td><div class="tick">SPY</div><div class="co-name">S&P 500 ETF</div></td>
+            <td class="mono">25</td><td class="mono">$510.00</td><td class="mono">$522.40</td>
+            <td class="mono">$13,060</td>
+            <td class="mono pos">+$310<br><span style="font-size:10px">+2.4%</span></td>
+            <td><svg class="spark" viewBox="0 0 64 24"><polyline points="0,17 12,14 22,15 32,11 44,8 54,6 64,4" stroke="#22c55e" stroke-width="1.5" fill="none"/></svg></td>
+            <td><button class="analyze-btn">Analyze →</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Portfolio Allocation</span></div>
+      <div class="pie-wrap">
+        <div class="pie-ring"><div class="pie-hole">4 stocks</div></div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:#22c55e"></div><span class="leg-name">SPY</span><span class="leg-pct pos">32.9%</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:#60a5fa"></div><span class="leg-name">MSFT</span><span class="leg-pct" style="color:#60a5fa">31.6%</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:#f59e0b"></div><span class="leg-name">AAPL</span><span class="leg-pct" style="color:#f59e0b">23.8%</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:#a78bfa"></div><span class="leg-name">TSLA</span><span class="leg-pct" style="color:#a78bfa">11.7%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Portfolio Value Over Time</span>
+      <div class="time-toggle">
+        <div class="tt-btn">10D</div><div class="tt-btn act">30D</div>
+      </div>
+    </div>
+    <div class="port-chart">
+      <svg viewBox="0 0 1100 110" fill="none" preserveAspectRatio="none">
+        <line x1="0" y1="75" x2="1100" y2="75" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="6 4"/>
+        <text x="6" y="72" class="cl">$1,000,000</text>
+        <defs>
+          <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <polygon points="0,75 44,77 88,73 132,70 176,72 220,68 264,65 308,62 352,64 396,60 440,57 484,54 528,55 572,51 616,48 660,46 704,44 748,42 792,40 836,42 880,38 924,35 968,32 1012,29 1056,27 1100,25 1100,110 0,110" fill="url(#gr)"/>
+        <polyline points="0,75 44,77 88,73 132,70 176,72 220,68 264,65 308,62 352,64 396,60 440,57 484,54 528,55 572,51 616,48 660,46 704,44 748,42 792,40 836,42 880,38 924,35 968,32 1012,29 1056,27 1100,25" stroke="#22c55e" stroke-width="2.5" fill="none"/>
+        <text x="1050" y="72" class="cl">$1.00M</text>
+        <text x="1050" y="28" class="cl">$1.006M</text>
+        <text x="0" y="108" class="cl">Feb 1</text>
+        <text x="510" y="108" class="cl">Feb 15</text>
+        <text x="1040" y="108" class="cl">Today</text>
+      </svg>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

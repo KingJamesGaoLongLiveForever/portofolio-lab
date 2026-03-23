@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortfolioLab - Analysis & Trade</title>
+  <link rel="stylesheet" href="../chenhan_gao/prototype_style.css" />
+  <style>
+    .analysis-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 40px;
+      padding: 40px 0 96px;
+      align-items: flex-start;
+    }
+
+    .analysis-card {
+      padding: 40px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 28px;
+      margin: 32px 0 40px;
+    }
+
+    .kpi-label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .kpi-value.green {
+      color: var(--green);
+    }
+
+    .kpi-value.red {
+      color: #ff4b4b;
+    }
+
+    .kpi-hints {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .kpi-hints span {
+      display: block;
+      line-height: 1.6;
+    }
+
+    .holdings-table-wrap {
+      margin-top: 40px;
+    }
+
+    .holdings-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .holdings-table th {
+      text-align: left;
+      padding: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .holdings-table td {
+      padding: 20px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .symbol-pill {
+      display: inline-block;
+      background: var(--blue-soft);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+
+    .pl-positive {
+      color: var(--green);
+    }
+
+    .pl-negative {
+      color: #ff4b4b;
+    }
+
+    .trade-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .trade-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--blue-soft);
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .trade-tab {
+      padding: 12px;
+      text-align: center;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .trade-tab.active {
+      background: var(--green);
+      color: #041104;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .field-input,
+    .field-select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .order-summary {
+      margin-top: 8px;
+      padding: 18px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .order-row span:first-child {
+      color: var(--muted);
+    }
+
+    .order-row.total {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--panel-border);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .insight-box {
+      margin-top: 16px;
+      padding: 18px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(0, 200, 5, 0.16);
+      background: var(--green-soft);
+    }
+
+    .insight-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 8px;
+    }
+
+    .insight-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .risk-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      margin-top: 28px;
+    }
+
+    .risk-card {
+      padding: 16px 16px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.02);
+      font-size: 13px;
+    }
+
+    .risk-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .risk-value {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .trade-tip {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="home-story-page">
+    <div class="home-shell">
+      <div class="home-nav">
+        <div class="brand">
+          <div class="brand-badge"></div>
+          <div>PortfolioLab</div>
+        </div>
+        <div class="nav-links">
+          <div>Experience</div>
+          <div style="color: var(--text);">Analysis</div>
+          <div>Signals</div>
+          <div>Start</div>
+        </div>
+        <div class="nav-actions">
+          <div class="btn btn-secondary">Portfolio</div>
+        </div>
+      </div>
+
+      <main class="analysis-layout">
+        <section class="card analysis-card">
+          <div class="eyebrow">Current portfolio</div>
+          <h1>See how your holdings are doing before you trade.</h1>
+          <p class="hero-showcase-copy">
+            Your Current Data Before Making The Deal.
+          </p>
+
+          <div class="kpi-grid">
+            <div>
+              <span class="kpi-label">Portfolio value</span>
+              <div class="kpi-value" data-live-number="1245890" data-prefix="$">$0</div>
+            </div>
+            <div>
+              <span class="kpi-label">Today's gain / loss</span>
+              <div class="kpi-value green" data-live-number="1.0" data-prefix="+" data-suffix="%" data-decimals="1">+0.0%</div>
+            </div>
+            <div>
+              <span class="kpi-label">Total gain</span>
+              <div class="kpi-value green" data-live-number="24.5" data-prefix="+" data-suffix="%" data-decimals="1">+0.0%</div>
+            </div>
+            <div>
+              <span class="kpi-label">Cash available</span>
+              <div class="kpi-value" data-live-number="25400" data-prefix="$">$0</div>
+            </div>
+          </div>
+
+          <div class="kpi-hints">
+            <span class="hero-showcase-copy">
+              <strong>Total gain</strong> is your overall result so far – it blends what you have
+              already closed with what is still open in your positions.
+            </span>
+            <span class="hero-showcase-copy">
+              In the full product, tapping a metric card would show a short definition like this
+              next to it so you always know what each number means.
+            </span>
+          </div>
+
+          <div class="story-chart chart hero-chart" style="margin-bottom: 32px;">
+            <div class="chart-badge">Portfolio vs time</div>
+            <canvas
+              width="640"
+              height="280"
+              data-points="96,98,95,102,108,112,118,125,128"
+              data-palette="green"
+            ></canvas>
+          </div>
+
+          <div class="holdings-table-wrap">
+            <div class="eyebrow" style="margin-bottom: 16px;">Holdings and unrealized P/L</div>
+            <table class="holdings-table">
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Shares</th>
+                  <th>Market value</th>
+                  <th>Unrealized P/L</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="symbol-pill">NVDA</span>NVIDIA</td>
+                  <td>120</td>
+                  <td>$110,418</td>
+                  <td class="pl-positive">+104%</td>
+                </tr>
+                <tr>
+                  <td><span class="symbol-pill">AAPL</span>Apple</td>
+                  <td>200</td>
+                  <td>$36,480</td>
+                  <td class="pl-positive">+3.9%</td>
+                </tr>
+                <tr>
+                  <td><span class="symbol-pill">TSLA</span>Tesla</td>
+                  <td>50</td>
+                  <td>$8,265</td>
+                  <td class="pl-negative">-21%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="insight-box">
+            <div class="insight-title">
+              <span>Portfolio insight</span>
+            </div>
+            <p class="insight-text">
+              Almost half of this portfolio sits in one technology stock.
+              If that stock falls sharply, your total value can move a lot in a single day.
+              This panel highlights when one position has grown large enough that you may want to
+              trim it or add other names for balance.
+            </p>
+          </div>
+
+          <div class="risk-grid">
+            <div class="risk-card">
+              <div class="risk-label">Top position weight</div>
+              <div class="risk-value">NVDA · 45% of portfolio</div>
+              <div>
+                When one stock is this large, a big move in that name can move your whole account.
+              </div>
+            </div>
+            <div class="risk-card">
+              <div class="risk-label">Sector mix</div>
+              <div class="risk-value">Tech heavy</div>
+              <div>
+                Many holdings here are in the same sector. You can reduce this risk by adding
+                positions from other areas like healthcare or energy.
+              </div>
+            </div>
+            <div class="risk-card">
+              <div class="risk-label">Cash cushion</div>
+              <div class="risk-value">Low cash balance</div>
+              <div>
+                Keeping some cash gives you room to react when new opportunities or sudden drops appear.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside>
+          <section class="card analysis-card">
+            <div class="trade-panel">
+              <div class="eyebrow">Place an order from the same view</div>
+              <h2>Buy or sell based on what you see.</h2>
+
+              <div class="trade-tabs">
+                <div class="trade-tab active">BUY</div>
+                <div class="trade-tab">SELL</div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-label">Symbol</div>
+                <input class="field-input" type="text" value="NVDA" />
+              </div>
+
+              <div class="field-group">
+                <div class="field-label">Order type</div>
+                <select class="field-select">
+                  <option>Market order</option>
+                  <option>Limit order</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <div class="field-label">Quantity</div>
+                <input class="field-input" type="number" value="10" />
+              </div>
+
+              <div class="order-summary">
+                <div class="order-row">
+                  <span>Estimated price</span>
+                  <span>$920.15</span>
+                </div>
+                <div class="order-row total">
+                  <span>Estimated order value</span>
+                  <span>$9,201.50</span>
+                </div>
+              </div>
+
+              <div class="btn btn-primary" style="width: 100%; justify-content: center;">
+                Review order
+              </div>
+
+              <div class="insight-box">
+                <div class="insight-title">
+                  <span>Learning prompt</span>
+                </div>
+                <p class="insight-text">
+                  Before you place an order, check three things:
+                  what share of your portfolio this stock will be after the trade,
+                  how much cash will be left, and whether you are comfortable if the price
+                  drops by 20%.
+                </p>
+              </div>
+
+              <div class="trade-tip">
+                Use this panel as a practice space: review the numbers, think about how the order
+                would change your positions, and then decide whether that change feels right.
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <script src="../chenhan_gao/prototype_app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (typeof mountAmbientScene === "function") {
+        mountAmbientScene();
+      }
+      if (typeof attachMiniTickerAnimation === "function") {
+        attachMiniTickerAnimation();
+      }
+    });
+  </script>
+</body>
+</html>

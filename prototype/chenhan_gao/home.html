@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortfolioLab - Home</title>
+  <link rel="stylesheet" href="./prototype_style.css" />
+</head>
+<body>
+  <div class="home-story-page">
+    <div class="home-shell">
+      <div class="home-nav">
+        <div class="brand">
+          <div class="brand-badge"></div>
+          <div>PortfolioLab</div>
+        </div>
+        <div class="nav-links">
+          <div>Experience</div>
+          <div>Flow</div>
+          <div>Signals</div>
+          <div>Start</div>
+        </div>
+        <div class="nav-actions">
+          <a class="btn btn-secondary" href="./login.html">Log in</a>
+          <a class="btn btn-primary" href="./signup.html">Get started</a>
+        </div>
+      </div>
+
+      <section class="hero-panel is-visible" data-reveal>
+        <div class="hero-split">
+          <div class="hero-copy">
+            <div class="eyebrow">Learn investing with live portfolio feedback</div>
+            <h1>Investing practice, made clean and simple.</h1>
+            <p>
+              Track your portfolio, test decisions with virtual capital, and learn from guided
+              insights in one focused workspace.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="./signup.html">Get started</a>
+              <a class="btn btn-ghost" href="#story">See how it works</a>
+            </div>
+            <div class="mini-stats">
+              <div class="chip">Virtual trading</div>
+              <div class="chip">Live signals</div>
+              <div class="chip">Learning prompts</div>
+            </div>
+          </div>
+
+          <div class="hero-showcase card">
+            <div class="screen-topline">
+              <span>Portfolio overview</span>
+              <span>Learning mode on</span>
+            </div>
+            <div class="hero-showcase-head">
+              <div>
+                <div class="screen-title">Portfolio health at a glance</div>
+                <p class="hero-showcase-copy">A cleaner way to review performance, holdings, and next actions.</p>
+              </div>
+              <div class="status-pill">Live signals</div>
+            </div>
+            <div class="screen-kpis">
+              <div class="screen-kpi">
+                <span>Portfolio value</span>
+                <strong data-live-number="128450" data-prefix="$" data-decimals="0">$0</strong>
+              </div>
+              <div class="screen-kpi">
+                <span>Daily return</span>
+                <strong class="green" data-live-number="2.8" data-prefix="+" data-suffix="%" data-decimals="1">+0.0%</strong>
+              </div>
+              <div class="screen-kpi">
+                <span>Benchmark</span>
+                <strong>SPY +1.9%</strong>
+              </div>
+            </div>
+            <div class="story-chart chart hero-chart">
+              <div class="chart-badge">Today</div>
+              <canvas width="520" height="280" data-points="81,84,83,89,94,96,102,110,116,121,128" data-palette="green"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="story-layout" id="story">
+        <div class="story-copy">
+          <article class="story-step is-active" data-story-step="0" data-reveal>
+            <div class="story-index">01</div>
+            <div class="story-text">
+              <div class="eyebrow">Start simple</div>
+              <h2>Open with a clean overview instead of too much noise.</h2>
+              <p>
+                Users land on one clear dashboard surface with value, return, and trend in the
+                same view.
+              </p>
+            </div>
+          </article>
+
+          <article class="story-step" data-story-step="1" data-reveal>
+            <div class="story-index">02</div>
+            <div class="story-text">
+              <div class="eyebrow">Shift on scroll</div>
+              <h2>Scrolling brings in a new screen focused on allocation and risk.</h2>
+              <p>
+                The product preview changes as the page moves, so it feels more like a real landing
+                page and less like a static prototype.
+              </p>
+            </div>
+          </article>
+
+          <article class="story-step" data-story-step="2" data-reveal>
+            <div class="story-index">03</div>
+            <div class="story-text">
+              <div class="eyebrow">Finish with insight</div>
+              <h2>The last scene explains what changed and what to do next.</h2>
+              <p>
+                That keeps the page focused on learning, which is what makes PortfolioLab different.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div class="story-visual-wrap">
+          <div class="story-visual card">
+            <div class="screen-layer is-active" data-story-screen="0">
+              <div class="screen-topline">
+                <span>Overview scene</span>
+                <span>Live canvas</span>
+              </div>
+              <div class="screen-title">Portfolio health at a glance</div>
+              <div class="screen-kpis">
+                <div class="screen-kpi">
+                  <span>Portfolio value</span>
+                  <strong data-live-number="128450" data-prefix="$" data-decimals="0">$0</strong>
+                </div>
+                <div class="screen-kpi">
+                  <span>Daily return</span>
+                  <strong data-live-number="2.8" data-prefix="+" data-suffix="%" data-decimals="1">+0.0%</strong>
+                </div>
+                <div class="screen-kpi">
+                  <span>Benchmark</span>
+                  <strong>SPY +1.9%</strong>
+                </div>
+              </div>
+              <div class="story-chart chart">
+                <div class="chart-badge">Scene 1</div>
+                <canvas width="520" height="280" data-points="81,84,83,89,94,96,102,110,116,121,128" data-palette="green"></canvas>
+              </div>
+            </div>
+
+            <div class="screen-layer" data-story-screen="1">
+              <div class="screen-topline">
+                <span>Allocation scene</span>
+                <span>Scroll transition</span>
+              </div>
+              <div class="screen-title">Risk concentration becomes the new focus.</div>
+              <div class="allocation-grid">
+                <div class="allocation-card">
+                  <span>Tech</span>
+                  <strong>38%</strong>
+                  <div class="allocation-bar"><div class="allocation-fill fill-38"></div></div>
+                </div>
+                <div class="allocation-card">
+                  <span>Healthcare</span>
+                  <strong>22%</strong>
+                  <div class="allocation-bar"><div class="allocation-fill fill-22"></div></div>
+                </div>
+                <div class="allocation-card">
+                  <span>Energy</span>
+                  <strong>14%</strong>
+                  <div class="allocation-bar"><div class="allocation-fill fill-14"></div></div>
+                </div>
+              </div>
+              <div class="insight-strip">
+                <div class="insight-badge">Concentration high in one sector</div>
+                <div class="insight-badge">Rebalance suggestion available</div>
+              </div>
+            </div>
+
+            <div class="screen-layer" data-story-screen="2">
+              <div class="screen-topline">
+                <span>Learning scene</span>
+                <span>Editorial mode</span>
+              </div>
+              <div class="screen-title">The last screen explains what changed and why.</div>
+              <div class="editorial-grid">
+                <div class="editorial-panel">
+                  <span class="editorial-label">Insight</span>
+                  <strong>Apple and Nvidia lifted performance.</strong>
+                  <p>Momentum stayed positive, but portfolio overlap increased versus the benchmark.</p>
+                </div>
+                <div class="editorial-panel">
+                  <span class="editorial-label">Action</span>
+                  <strong>Trim exposure and compare against SPY.</strong>
+                  <p>PortfolioLab turns analytics into a guided lesson instead of a passive report.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="home-closing" data-reveal>
+        <div class="eyebrow">Built for a cleaner first impression</div>
+        <h2>A lighter product page with motion, focus, and a clearer green identity.</h2>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./signup.html">Launch PortfolioLab</a>
+          <a class="btn btn-secondary" href="./login.html">View sign in</a>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="./prototype_app.js"></script>
+</body>
+</html>
