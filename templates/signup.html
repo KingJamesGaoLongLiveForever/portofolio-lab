@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortfolioLab — Sign Up</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:        #0a0e0a;
+      --surface:   #111611;
+      --card:      #151a15;
+      --border:    #1e261e;
+      --text:      #e8ede8;
+      --muted:     #7a8a7a;
+      --green:     #22c55e;
+      --green-dim: #166534;
+      --red:       #ef4444;
+      --input-bg:  #111611;
+      --radius:    10px;
+    }
+
+    html { font-size: 15px; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── nav ─── */
+    .navbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 40px;
+    }
+    .navbar .logo {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, var(--green), #0d3d1a);
+      flex-shrink: 0;
+    }
+    .navbar .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: -.3px; }
+
+    /* ─── layout ─── */
+    .page {
+      display: flex;
+      gap: 40px;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 40px 60px;
+    }
+    .form-col { flex: 1; min-width: 0; }
+    .preview-col { flex: 1; min-width: 0; }
+
+    @media (max-width: 860px) {
+      .page { flex-direction: column; }
+    }
+
+    /* ─── form card ─── */
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px 32px;
+    }
+    .eyebrow {
+      font-size: .7rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--green); margin-bottom: 14px;
+    }
+    .form-card h1 {
+      font-size: 1.65rem; font-weight: 800;
+      line-height: 1.25; margin-bottom: 10px;
+    }
+    .form-card > p {
+      color: var(--muted); font-size: .88rem;
+      line-height: 1.55; margin-bottom: 28px;
+    }
+
+    /* ─── fields ─── */
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block; font-size: .75rem; font-weight: 500;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%; padding: 12px 14px;
+      font-size: .92rem; font-family: inherit;
+      color: var(--text); background: var(--input-bg);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      outline: none; transition: border .2s;
+    }
+    .field input:focus { border-color: var(--green); }
+    .field input.error { border-color: var(--red); }
+    .field .error-msg {
+      color: var(--red); font-size: .73rem;
+      margin-top: 5px; display: none;
+    }
+    .field .error-msg.visible { display: block; }
+
+    /* ─── button ─── */
+    .btn-primary {
+      display: block; width: 100%;
+      padding: 14px; margin-top: 8px;
+      font-family: inherit; font-size: .88rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1px;
+      color: #000; background: var(--green);
+      border: none; border-radius: var(--radius);
+      cursor: pointer; transition: opacity .2s;
+      text-align: center; text-decoration: none;
+    }
+    .btn-primary:hover { opacity: .88; }
+    .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+
+    .helper {
+      text-align: center; font-size: .72rem;
+      color: var(--muted); margin-top: 14px;
+    }
+    .form-footer {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; margin-top: 22px; font-size: .84rem;
+    }
+    .form-footer span { color: var(--muted); }
+    .form-footer a {
+      color: var(--green); text-decoration: none; font-weight: 600;
+    }
+    .form-footer a:hover { text-decoration: underline; }
+
+    /* ─── toast ─── */
+    .toast {
+      position: fixed; top: 24px; right: 24px;
+      padding: 16px 24px; border-radius: var(--radius);
+      font-size: .88rem; font-weight: 600;
+      opacity: 0; transform: translateY(-12px);
+      transition: all .35s ease; pointer-events: none; z-index: 99;
+    }
+    .toast.success { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+    .toast.fail    { background: #3b1111; color: var(--red); border: 1px solid var(--red); }
+    .toast.show    { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    /* ─── preview card ─── */
+    .preview-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 30px 28px;
+    }
+    .preview-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; margin-bottom: 22px;
+    }
+    .preview-header .muted { color: var(--muted); font-size: .75rem; }
+    .preview-header h2 {
+      font-size: 1.25rem; font-weight: 700; margin-top: 6px;
+    }
+    .status-pill {
+      font-size: .65rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .8px; padding: 8px 14px; border-radius: 8px;
+      background: #0d2818; color: var(--green);
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .status-pill::before {
+      content: ''; width: 7px; height: 7px;
+      border-radius: 50%; background: var(--green);
+    }
+
+    .kpi-row {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px; margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px;
+    }
+    .kpi .kpi-label { font-size: .68rem; color: var(--muted); margin-bottom: 6px; }
+    .kpi .kpi-value { font-size: 1.25rem; font-weight: 700; }
+    .kpi .kpi-value.green { color: var(--green); }
+
+    .inner-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px; margin-bottom: 14px;
+    }
+    .inner-panel .muted { font-size: .72rem; color: var(--muted); margin-bottom: 10px; }
+    .metric-row {
+      display: flex; justify-content: space-between;
+      padding: 7px 0; font-size: .84rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-row .val { font-weight: 600; }
+
+    /* ─── chart ─── */
+    .chart-box { position: relative; }
+    .chart-badge {
+      position: absolute; top: 10px; right: 10px;
+      font-size: .65rem; color: var(--muted);
+      background: var(--card); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 6px;
+    }
+    .chart-box canvas { width: 100%; height: auto; display: block; border-radius: 6px; }
+
+    /* ─── glow ─── */
+    body::before {
+      content: ''; position: fixed; top: -200px; left: 30%;
+      width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(34,197,94,.08), transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .page { position: relative; z-index: 1; }
+    .navbar { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"></div>
+  <div class="brand">PORTFOLIOLAB</div>
+</nav>
+
+<div class="page">
+
+  <!-- ────── LEFT: FORM ────── -->
+  <div class="form-col">
+    <div class="form-card">
+      <div class="eyebrow">Create your portfolio workspace</div>
+      <h1>Set up a profile for structured investing practice.</h1>
+      <p>Build a learning account that combines simulated trading, portfolio feedback, and decision support from the first session.</p>
+
+      <form id="signupForm" novalidate>
+        <div class="row-2">
+          <div class="field">
+            <label for="firstName">First name</label>
+            <input id="firstName" type="text" placeholder="Zehuan" required />
+            <div class="error-msg" id="firstNameErr">First name is required.</div>
+          </div>
+          <div class="field">
+            <label for="lastName">Last name</label>
+            <input id="lastName" type="text" placeholder="Zhong" required />
+            <div class="error-msg" id="lastNameErr">Last name is required.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" type="email" placeholder="zehuan.zhong@duke.edu" required />
+          <div class="error-msg" id="emailErr">Please enter a valid email.</div>
+        </div>
+
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" type="text" placeholder="zz417" required />
+          <div class="error-msg" id="usernameErr">Username is required.</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" placeholder="••••••••" required minlength="8" />
+            <div class="error-msg" id="passwordErr">At least 8 characters.</div>
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label>
+            <input id="confirmPassword" type="password" placeholder="••••••••" required />
+            <div class="error-msg" id="confirmErr">Passwords do not match.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="focus">Learning focus</label>
+          <input id="focus" type="text" placeholder="Portfolio analysis and trading basics" />
+        </div>
+
+        <button class="btn-primary" type="submit">Create account</button>
+      </form>
+
+      <div class="helper">By continuing you agree to use PortfolioLab for educational simulation only.</div>
+
+      <div class="form-footer">
+        <span>Already have an account?</span>
+        <a href="./login.html">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ────── RIGHT: PREVIEW ────── -->
+  <div class="preview-col">
+    <div class="preview-card">
+      <div class="preview-header">
+        <div>
+          <div class="muted">What the account unlocks</div>
+          <h2>Your first week inside PortfolioLab</h2>
+        </div>
+        <div class="status-pill">Simulation ready</div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-label">Virtual starting balance</div>
+          <div class="kpi-value" id="balanceKpi">$0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Watchlist slots</div>
+          <div class="kpi-value">20</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Weekly reports</div>
+          <div class="kpi-value green">Ready</div>
+        </div>
+      </div>
+
+      <div class="inner-panel">
+        <div class="muted">Built for guided practice</div>
+        <div class="metric-row"><span>Trade explanations</span><span class="val">Enabled</span></div>
+        <div class="metric-row"><span>Benchmark comparison</span><span class="val">SPY</span></div>
+        <div class="metric-row"><span>Learning prompts</span><span class="val">Active</span></div>
+      </div>
+
+      <div class="inner-panel">
+        <div class="muted">Growth preview</div>
+        <div class="chart-box">
+          <div class="chart-badge">Animated onboarding view</div>
+          <canvas id="growthChart" width="420" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  /* ── simulated "database" of existing emails ── */
+  const TAKEN_EMAILS = [
+    'chenhan.gao@duke.edu',
+    'admin@portfoliolab.com',
+    'test@duke.edu'
+  ];
+
+  /* ── helpers ── */
+  const $ = (id) => document.getElementById(id);
+  function showErr(inputId, msgId) {
+    $(inputId).classList.add('error');
+    $(msgId).classList.add('visible');
+  }
+  function clearErr(inputId, msgId) {
+    $(inputId).classList.remove('error');
+    $(msgId).classList.remove('visible');
+  }
+  function toast(msg, type) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type + ' show';
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  /* ── simple SHA-256 hash demo (Web Crypto API) ── */
+  async function hashPassword(plain) {
+    const buf = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(plain)
+    );
+    return Array.from(new Uint8Array(buf))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  /* ── form submit ── */
+  $('signupForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    let valid = true;
+
+    const fields = [
+      { input: 'firstName',       err: 'firstNameErr',  check: (v) => v.trim().length > 0 },
+      { input: 'lastName',        err: 'lastNameErr',   check: (v) => v.trim().length > 0 },
+      { input: 'email',           err: 'emailErr',      check: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+      { input: 'username',        err: 'usernameErr',   check: (v) => v.trim().length > 0 },
+      { input: 'password',        err: 'passwordErr',   check: (v) => v.length >= 8 },
+    ];
+
+    fields.forEach(f => {
+      if (!f.check($(f.input).value)) { showErr(f.input, f.err); valid = false; }
+      else clearErr(f.input, f.err);
+    });
+
+    const pw  = $('password').value;
+    const cpw = $('confirmPassword').value;
+    if (pw !== cpw || cpw.length === 0) { showErr('confirmPassword', 'confirmErr'); valid = false; }
+    else clearErr('confirmPassword', 'confirmErr');
+
+    if (!valid) return;
+
+    const email = $('email').value.toLowerCase();
+    if (TAKEN_EMAILS.includes(email)) {
+      $('emailErr').textContent = 'This email is already registered.';
+      showErr('email', 'emailErr');
+      toast('Email already in use — please sign in instead.', 'fail');
+      return;
+    }
+
+    const hashed = await hashPassword(pw);
+    console.log('Password hash (SHA-256):', hashed);
+
+    const btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Creating…';
+
+    setTimeout(() => {
+      toast('Account created! Redirecting to login…', 'success');
+      TAKEN_EMAILS.push(email);
+      setTimeout(() => {
+        window.location.href = './login.html';
+      }, 1800);
+    }, 900);
+  });
+
+  /* ── clear errors on input ── */
+  document.querySelectorAll('.field input').forEach(input => {
+    input.addEventListener('input', () => {
+      const errEl = input.parentElement.querySelector('.error-msg');
+      if (errEl) { input.classList.remove('error'); errEl.classList.remove('visible'); }
+    });
+  });
+
+  /* ── animated balance counter ── */
+  (function animateBalance() {
+    const el = $('balanceKpi');
+    const target = 1000000;
+    const duration = 1600;
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      el.textContent = '$' + Math.floor(target * ease).toLocaleString();
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+
+  /* ── growth chart ── */
+  (function drawChart() {
+    const canvas = $('growthChart');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.offsetWidth;
+    const h = canvas.offsetHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.scale(dpr, dpr);
+
+    const pts = [28,30,29,33,36,40,44,48,52,55,60,63,67,71,74,70,73,78,82,80,85,90,88,93,97,100];
+    const minY = Math.min(...pts) - 5;
+    const maxY = Math.max(...pts) + 5;
+    const padX = 10, padY = 16;
+    const plotW = w - padX * 2;
+    const plotH = h - padY * 2;
+
+    function x(i) { return padX + (i / (pts.length - 1)) * plotW; }
+    function y(v) { return padY + plotH - ((v - minY) / (maxY - minY)) * plotH; }
+
+    const grad = ctx.createLinearGradient(0, padY, 0, h);
+    grad.addColorStop(0, 'rgba(34,197,94,.25)');
+    grad.addColorStop(1, 'rgba(34,197,94,0)');
+
+    let drawn = 0;
+    const total = pts.length;
+    function frame() {
+      drawn = Math.min(drawn + 0.6, total - 1);
+      const n = Math.floor(drawn);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.beginPath();
+      ctx.moveTo(x(0), y(pts[0]));
+      for (let i = 1; i <= n; i++) ctx.lineTo(x(i), y(pts[i]));
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.lineTo(x(n), h - padY);
+      ctx.lineTo(x(0), h - padY);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      if (drawn < total - 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+})();
+</script>
+
+</body>
+</html>
