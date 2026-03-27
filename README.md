@@ -2,8 +2,6 @@
 
 PortfolioLab is a stock trading simulator designed to help users practice investing without financial risk. The platform gives users virtual capital, allows them to place simulated buy and sell orders using historical market data, and provides portfolio analytics to help them understand performance and risk.
 
-This repository currently contains the Sprint 1 planning and design package for the project.
-
 ## Problem Statement
 
 New investors often learn trading through real money mistakes or through simplified apps that do not explain risk well. PortfolioLab provides a safer learning environment by combining virtual trading, historical market data, and portfolio analysis in a single platform.
