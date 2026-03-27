@@ -33,9 +33,18 @@ The team meets every Wednesday at 6:00 PM for sprint planning, progress review, 
 
 ```text
 .
-├── README.md
+├── run.py                  # Entry point — starts the Flask app
+├── app.py                  # App factory, routes, Flask-Login setup
+├── config.py               # Loads .env and exposes info as the Config class
+├── models.py               # SQLite database functions
+├── requirements.txt
+├── .env.example
+├── data/                   # SQLite database (gitignored)
+├── templates/
+│   ├── base.html
+│   └── home.html
 ├── prototype/
-└── docs
+└── docs/
     ├── backlog.md
     ├── initial_design.md
     ├── lean_canvas.md
@@ -43,8 +52,9 @@ The team meets every Wednesday at 6:00 PM for sprint planning, progress review, 
     ├── paper_prototypes.md
     ├── requirements.md
     ├── uml_diagram.md
-    └── status_reports
-        └── sprint_1_status_report.md
+    └── status_reports/
+        ├── sprint_1_status_report.md
+        └── sprint_2_status_report.md
 ```
 
 ## Project Status
