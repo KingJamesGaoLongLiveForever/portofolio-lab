@@ -47,7 +47,9 @@ def create_app(config_class=Config):
     @app.route('/register', methods=['GET', 'POST'])
     def register():
         if current_user.is_authenticated:
-            return jsonify(message='Already logged in'), 200
+            return redirect(url_for('dashboard'))
+        if request.method == 'GET':
+            return render_template('signup.html')
         if request.method == 'POST':
             username = request.form.get('username')
             email    = request.form.get('email')
@@ -63,12 +65,13 @@ def create_app(config_class=Config):
 
             models.create_user(db_path, username, email, password)
             return jsonify(message='Account created'), 201
-        return jsonify(message='Send POST with username, email, password, confirm_password'), 200
 
     @app.route('/login', methods=['GET', 'POST'])
     def login():
         if current_user.is_authenticated:
-            return jsonify(message='Already logged in'), 200
+            return redirect(url_for('dashboard'))
+        if request.method == 'GET':
+            return render_template('login.html')
         if request.method == 'POST':
             email    = request.form.get('email')
             password = request.form.get('password')
@@ -83,17 +86,17 @@ def create_app(config_class=Config):
 
             login_user(User(row))
             return jsonify(message='Logged in', user=row['username']), 200
-        return jsonify(message='Send POST with email, password'), 200
 
     @app.route('/logout')
     @login_required
     def logout():
         logout_user()
-        return jsonify(message='Logged out'), 200
+        flash('You have been logged out.', 'success')
+        return redirect(url_for('home'))
 
     @app.route('/dashboard')
     @login_required
     def dashboard():
-        return jsonify(message=f'Welcome, {current_user.username}!'), 200
+        return render_template('dashboard.html')
 
     return app

@@ -1,8 +1,826 @@
 {% extends "base.html" %}
 {% block title %}PortfolioLab — Home{% endblock %}
+{% block head_extra %}
+<style>
+    .home-page {
+        padding-bottom: 96px;
+    }
+
+    .hero {
+        width: var(--shell);
+        margin: 0 auto;
+        min-height: calc(100vh - 90px);
+        display: grid;
+        grid-template-columns: minmax(320px, 520px) minmax(420px, 1fr);
+        gap: 42px;
+        align-items: center;
+        padding: 42px 0 72px;
+    }
+
+    .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        color: #b7c6b7;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 18px;
+    }
+
+    .hero-copy h1 {
+        margin: 0 0 18px;
+        font-size: clamp(44px, 6vw, 72px);
+        line-height: 0.94;
+        letter-spacing: -0.06em;
+        max-width: 560px;
+    }
+
+    .hero-copy p {
+        margin: 0 0 28px;
+        max-width: 500px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.72;
+    }
+
+    .hero-actions,
+    .section-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .hero-stats {
+        margin-top: 24px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .stat-pill {
+        padding: 11px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: #c5d0c5;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .preview-card {
+        position: relative;
+        background: linear-gradient(180deg, rgba(30, 215, 96, 0.08), rgba(255, 255, 255, 0.02)), var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow);
+        padding: 24px;
+        overflow: hidden;
+    }
+
+    .preview-card::after {
+        content: "";
+        position: absolute;
+        right: -80px;
+        bottom: -80px;
+        width: 240px;
+        height: 240px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(30, 215, 96, 0.16), transparent 68%);
+        pointer-events: none;
+    }
+
+    .preview-top,
+    .feature-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: flex-start;
+    }
+
+    .muted-label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .preview-top h2,
+    .feature-copy h2 {
+        margin: 8px 0 0;
+        font-size: 34px;
+        line-height: 1;
+        letter-spacing: -0.05em;
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(30, 215, 96, 0.18);
+        background: rgba(30, 215, 96, 0.1);
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+    }
+
+    .status-pill::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--green);
+        box-shadow: 0 0 0 6px rgba(30, 215, 96, 0.12);
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 22px 0 18px;
+    }
+
+    .kpi-card,
+    .feature-card,
+    .signal-card {
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .kpi-card {
+        padding: 16px;
+    }
+
+    .kpi-card span {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .kpi-card strong {
+        font-size: 28px;
+        line-height: 1;
+        letter-spacing: -0.04em;
+    }
+
+    .green {
+        color: var(--green);
+    }
+
+    .chart-box {
+        position: relative;
+        height: 330px;
+        border-radius: 22px;
+        overflow: hidden;
+        background:
+            linear-gradient(180deg, rgba(30, 215, 96, 0.09), rgba(30, 215, 96, 0.01)),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: auto, 28px 28px, 28px 28px;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .chart-box canvas {
+        position: absolute;
+        inset: 14px;
+        width: calc(100% - 28px);
+        height: calc(100% - 28px);
+    }
+
+    .chart-badge {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        z-index: 1;
+        padding: 8px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(10, 16, 10, 0.7);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .feature-section {
+        width: var(--shell);
+        margin: 0 auto;
+        display: grid;
+        gap: 22px;
+    }
+
+    .feature-copy {
+        max-width: 680px;
+    }
+
+    .feature-copy p {
+        margin: 14px 0 0;
+        color: var(--muted);
+        line-height: 1.75;
+        font-size: 16px;
+    }
+
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+    }
+
+    .feature-card {
+        padding: 22px;
+        transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .feature-card:hover,
+    .signal-card:hover,
+    .education-card:hover,
+    .lesson-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(30, 215, 96, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .feature-card h3 {
+        margin: 0 0 10px;
+        font-size: 20px;
+    }
+
+    .feature-card p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.7;
+        font-size: 14px;
+    }
+
+    .signal-section {
+        width: var(--shell);
+        margin: 26px auto 0;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 18px;
+    }
+
+    .education-section {
+        width: var(--shell);
+        margin: 26px auto 0;
+        display: grid;
+        grid-template-columns: 0.92fr 1.08fr;
+        gap: 18px;
+    }
+
+    .signal-card {
+        padding: 22px;
+        transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .signal-list {
+        display: grid;
+        gap: 14px;
+        margin-top: 16px;
+    }
+
+    .signal-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .signal-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .signal-row strong {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 15px;
+    }
+
+    .signal-row p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .signal-row span {
+        color: var(--green);
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .allocation-grid {
+        display: grid;
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .allocation-row {
+        display: grid;
+        grid-template-columns: 72px 1fr auto;
+        gap: 12px;
+        align-items: center;
+        font-size: 13px;
+        color: #d2ddd2;
+    }
+
+    .allocation-track {
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+    }
+
+    .allocation-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(30, 215, 96, 0.32), rgba(30, 215, 96, 0.95));
+    }
+
+    .fill-tech { width: 42%; }
+    .fill-index { width: 28%; }
+    .fill-cash { width: 18%; }
+
+    .education-card {
+        padding: 24px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .education-card h2 {
+        margin: 8px 0 0;
+        font-size: 30px;
+        line-height: 1.04;
+        letter-spacing: -0.05em;
+    }
+
+    .education-card p {
+        margin: 14px 0 0;
+        color: var(--muted);
+        line-height: 1.75;
+        font-size: 15px;
+    }
+
+    .lesson-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin-top: 18px;
+    }
+
+    .lesson-card {
+        position: relative;
+        padding: 18px;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.025);
+        overflow: hidden;
+        transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .lesson-card::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, rgba(30, 215, 96, 0.95), rgba(30, 215, 96, 0));
+    }
+
+    .lesson-card span {
+        display: inline-block;
+        margin-bottom: 10px;
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .lesson-card h3 {
+        margin: 0 0 8px;
+        font-size: 18px;
+        line-height: 1.2;
+    }
+
+    .lesson-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.65;
+    }
+
+    .topic-list {
+        display: grid;
+        gap: 12px;
+        margin-top: 18px;
+    }
+
+    .topic-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .topic-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .topic-row strong {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 15px;
+    }
+
+    .topic-row p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .topic-row span {
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 1040px) {
+        .hero,
+        .signal-section,
+        .education-section,
+        .feature-grid,
+        .kpi-grid,
+        .lesson-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .preview-top,
+        .feature-head {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+{% block body_class %}home-page{% endblock %}
 {% block content %}
-    <h1>PortfolioLab</h1>
-    <p>Practice investing without financial risk.</p>
-    <a href="{{ url_for('register') }}">Create Account</a>
-    <a href="{{ url_for('login') }}">Sign In</a>
+<section class="hero">
+    <div class="hero-copy">
+        <div class="eyebrow">Simulation-first investing for new learners</div>
+        <h1>Learn to invest in a workspace built for clarity.</h1>
+        <p>
+            PortfolioLab combines virtual trading, portfolio feedback, and short financial lessons
+            in one focused environment. New users can understand the product quickly and move
+            straight into signup or login.
+        </p>
+
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="{{ url_for('register') }}">Create account</a>
+            <a class="btn btn-secondary" href="{{ url_for('login') }}">Log in</a>
+        </div>
+
+        <div class="hero-stats">
+            <div class="stat-pill">Virtual capital</div>
+            <div class="stat-pill">Live market context</div>
+            <div class="stat-pill">Guided learning prompts</div>
+        </div>
+    </div>
+
+    <div class="preview-card">
+        <div class="preview-top">
+            <div>
+                <div class="muted-label">Portfolio overview</div>
+                <h2>See the portfolio workspace before you even create an account.</h2>
+            </div>
+            <div class="status-pill">Live signals</div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <span>Portfolio value</span>
+                <strong data-live-number="128450" data-prefix="$">$0</strong>
+            </div>
+            <div class="kpi-card">
+                <span>Daily return</span>
+                <strong class="green" data-live-number="2.8" data-prefix="+" data-suffix="%" data-decimals="1">+0.0%</strong>
+            </div>
+            <div class="kpi-card">
+                <span>Benchmark</span>
+                <strong>SPY +1.9%</strong>
+            </div>
+        </div>
+
+        <div class="chart-box">
+            <div class="chart-badge">Preview chart</div>
+            <canvas id="portfolioChart" width="560" height="320"></canvas>
+        </div>
+    </div>
+</section>
+
+<section class="feature-section" id="experience">
+    <div class="feature-copy">
+        <div class="eyebrow">Built for first-time investors</div>
+        <h2>Start with context, move with confidence, and build better investing habits.</h2>
+        <p>
+            The first screen sets the tone for the full experience: clear product value, simple
+            navigation, and a fast path into account creation without losing the educational focus.
+        </p>
+    </div>
+
+    <div class="feature-grid">
+        <div class="feature-card">
+            <h3>Clear first impression</h3>
+            <p>Users immediately see that the platform combines simulated trading, portfolio insight, and structured learning support.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Consistent product style</h3>
+            <p>The green-on-dark design system carries naturally into later dashboard, analysis, and trade views.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Direct action path</h3>
+            <p>Primary actions stay visible from the start, so users can move from interest to registration in one click.</p>
+        </div>
+    </div>
+</section>
+
+<section class="signal-section" id="signals">
+    <div class="signal-card">
+        <div class="feature-head">
+            <div>
+                <div class="muted-label">Learning signals</div>
+                <h2 style="font-size: 28px;">Guide users before they ever place a trade.</h2>
+            </div>
+        </div>
+        <div class="signal-list">
+            <div class="signal-row">
+                <div>
+                    <strong>Portfolio context first</strong>
+                    <p>Preview cards and charts show that the platform is built around understanding performance, not rushing into action.</p>
+                </div>
+                <span>Guided start</span>
+            </div>
+            <div class="signal-row">
+                <div>
+                    <strong>Simple onboarding flow</strong>
+                    <p>The next step is always obvious: create an account or log in as a returning user.</p>
+                </div>
+                <span>Fast entry</span>
+            </div>
+            <div class="signal-row">
+                <div>
+                    <strong>Premium financial identity</strong>
+                    <p>The page feels like a real financial product while staying focused and uncluttered for first-time users.</p>
+                </div>
+                <span>Unified brand</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="signal-card" id="learning">
+        <div class="muted-label">Allocation preview</div>
+        <h2 style="margin: 8px 0 0; font-size: 28px; letter-spacing: -0.04em;">A live preview of the signals users will learn to read.</h2>
+        <div class="allocation-grid">
+            <div class="allocation-row">
+                <span>Tech</span>
+                <div class="allocation-track"><div class="allocation-fill fill-tech"></div></div>
+                <strong>42%</strong>
+            </div>
+            <div class="allocation-row">
+                <span>Index</span>
+                <div class="allocation-track"><div class="allocation-fill fill-index"></div></div>
+                <strong>28%</strong>
+            </div>
+            <div class="allocation-row">
+                <span>Cash</span>
+                <div class="allocation-track"><div class="allocation-fill fill-cash"></div></div>
+                <strong>18%</strong>
+            </div>
+        </div>
+        <p style="margin: 18px 0 0; color: var(--muted); line-height: 1.75;">
+            Even on the landing page, the interface introduces allocation, benchmark comparison,
+            and signal-driven feedback so the product direction is clear from the first session.
+        </p>
+        <div class="section-actions" style="margin-top: 22px;">
+            <a class="btn btn-primary" href="{{ url_for('register') }}">Start with a free account</a>
+        </div>
+    </div>
+</section>
+
+<section class="education-section" id="education">
+    <div class="education-card">
+        <div class="eyebrow">Learning studio</div>
+        <h2>Short lessons built directly into the investing experience.</h2>
+        <p>
+            PortfolioLab combines simulated trading with practical financial education. Instead of
+            sending users to a separate help site, the platform surfaces short lessons and useful
+            explanations exactly where they are needed.
+        </p>
+
+        <div class="lesson-grid">
+            <div class="lesson-card">
+                <span>Concept</span>
+                <h3>Diversification</h3>
+                <p>Spread capital across different assets so one loss does not change the whole portfolio too sharply.</p>
+            </div>
+            <div class="lesson-card">
+                <span>Concept</span>
+                <h3>Volatility</h3>
+                <p>Volatility measures how sharply a price moves. Higher volatility usually means higher short-term risk.</p>
+            </div>
+            <div class="lesson-card">
+                <span>Concept</span>
+                <h3>Benchmark comparison</h3>
+                <p>A benchmark such as SPY shows whether a portfolio is outperforming or lagging behind the broader market.</p>
+            </div>
+            <div class="lesson-card">
+                <span>Concept</span>
+                <h3>Unrealized P/L</h3>
+                <p>Unrealized profit or loss tracks the gain or loss on a position that has not been sold yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="education-card">
+        <div class="muted-label">Integrated education</div>
+        <h2>Financial guidance appears throughout the product journey.</h2>
+        <div class="topic-list">
+            <div class="topic-row">
+                <div>
+                    <strong>Landing guidance</strong>
+                    <p>New users see simple investing concepts early, so the platform feels educational from the first interaction.</p>
+                </div>
+                <span>Home</span>
+            </div>
+            <div class="topic-row">
+                <div>
+                    <strong>Onboarding prompts</strong>
+                    <p>Registration and login include brief reminders that users are entering a guided simulation environment.</p>
+                </div>
+                <span>Onboarding</span>
+            </div>
+            <div class="topic-row">
+                <div>
+                    <strong>Pre-trade explanations</strong>
+                    <p>Before a user submits an order, the product explains risk, concentration, cash impact, and downside in clear language.</p>
+                </div>
+                <span>Trade flow</span>
+            </div>
+            <div class="topic-row">
+                <div>
+                    <strong>Glossary and metric help</strong>
+                    <p>Terms like Sharpe Ratio, benchmark, and drawdown stay supported with short in-product explanations.</p>
+                </div>
+                <span>Ongoing support</span>
+            </div>
+        </div>
+
+        <div class="section-actions" style="margin-top: 22px;">
+            <a class="btn btn-secondary" href="{{ url_for('register') }}">Explore learning tools</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+    (function () {
+        function animateLiveNumbers() {
+            const elements = document.querySelectorAll("[data-live-number]");
+            elements.forEach((element) => {
+                const target = Number(element.dataset.liveNumber || 0);
+                const prefix = element.dataset.prefix || "";
+                const suffix = element.dataset.suffix || "";
+                const decimals = Number(element.dataset.decimals || 0);
+                let frame = 0;
+                const totalFrames = 36;
+
+                function tick() {
+                    frame += 1;
+                    const value = (target / totalFrames) * frame;
+                    element.textContent = prefix + value.toFixed(decimals) + suffix;
+                    if (frame < totalFrames) {
+                        requestAnimationFrame(tick);
+                    }
+                }
+
+                tick();
+            });
+        }
+
+        function drawChart() {
+            const canvas = document.getElementById("portfolioChart");
+            if (!canvas) {
+                return;
+            }
+
+            const ctx = canvas.getContext("2d");
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 18;
+            const points = [82, 85, 84, 90, 96, 100, 108, 118, 126, 133];
+            const min = Math.min(...points);
+            const max = Math.max(...points);
+            const range = Math.max(1, max - min);
+
+            function coords(progress) {
+                return points.map((point, index) => {
+                    const x = padding + ((width - padding * 2) * index) / (points.length - 1);
+                    const y = padding + (height - padding * 2) - (((point - min) / range) * (height - padding * 2) * progress);
+                    return { x, y };
+                });
+            }
+
+            function render(progress) {
+                ctx.clearRect(0, 0, width, height);
+
+                ctx.strokeStyle = "rgba(255,255,255,0.06)";
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 5; i += 1) {
+                    const y = padding + ((height - padding * 2) / 4) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(padding, y);
+                    ctx.lineTo(width - padding, y);
+                    ctx.stroke();
+                }
+
+                const lineCoords = coords(progress);
+                const gradient = ctx.createLinearGradient(0, padding, 0, height - padding);
+                gradient.addColorStop(0, "rgba(30, 215, 96, 0.22)");
+                gradient.addColorStop(1, "rgba(30, 215, 96, 0.01)");
+
+                ctx.beginPath();
+                ctx.moveTo(lineCoords[0].x, height - padding);
+                lineCoords.forEach((coord) => ctx.lineTo(coord.x, coord.y));
+                ctx.lineTo(lineCoords[lineCoords.length - 1].x, height - padding);
+                ctx.closePath();
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                ctx.beginPath();
+                lineCoords.forEach((coord, index) => {
+                    if (index === 0) {
+                        ctx.moveTo(coord.x, coord.y);
+                    } else {
+                        ctx.lineTo(coord.x, coord.y);
+                    }
+                });
+                ctx.strokeStyle = "#1ed760";
+                ctx.lineWidth = 3;
+                ctx.lineJoin = "round";
+                ctx.lineCap = "round";
+                ctx.stroke();
+
+                const last = lineCoords[lineCoords.length - 1];
+                ctx.beginPath();
+                ctx.arc(last.x, last.y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = "#1ed760";
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(last.x, last.y, 10, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(30, 215, 96, 0.18)";
+                ctx.fill();
+            }
+
+            let progress = 0;
+            function animate() {
+                progress += 0.05;
+                render(Math.min(progress, 1));
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                }
+            }
+
+            animate();
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            animateLiveNumbers();
+            drawChart();
+        });
+    })();
+</script>
 {% endblock %}

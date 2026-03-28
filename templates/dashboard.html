@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+{% block title %}PortfolioLab — Dashboard{% endblock %}
+{% block head_extra %}
+<style>
+    .dashboard-page {
+        width: var(--shell);
+        margin: 0 auto;
+        padding: 34px 0 80px;
+    }
+
+    .dashboard-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        align-items: flex-end;
+        margin-bottom: 26px;
+    }
+
+    .dashboard-head h1 {
+        margin: 8px 0 0;
+        font-size: clamp(34px, 4vw, 52px);
+        line-height: 0.98;
+        letter-spacing: -0.05em;
+    }
+
+    .dashboard-head p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        max-width: 640px;
+        line-height: 1.7;
+    }
+
+    .eyebrow {
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .quick-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .card {
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+    }
+
+    .summary-card {
+        padding: 18px;
+    }
+
+    .summary-card span {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .summary-card strong {
+        font-size: 30px;
+        line-height: 1;
+        letter-spacing: -0.04em;
+    }
+
+    .green {
+        color: var(--green);
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 18px;
+        margin-bottom: 18px;
+    }
+
+    .panel {
+        padding: 22px;
+    }
+
+    .panel h2 {
+        margin: 0 0 14px;
+        font-size: 24px;
+        letter-spacing: -0.04em;
+    }
+
+    .muted-label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .chart-box {
+        position: relative;
+        height: 320px;
+        border-radius: 20px;
+        overflow: hidden;
+        background:
+            linear-gradient(180deg, rgba(30, 215, 96, 0.08), rgba(30, 215, 96, 0.01)),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: auto, 28px 28px, 28px 28px;
+    }
+
+    .chart-box canvas {
+        position: absolute;
+        inset: 14px;
+        width: calc(100% - 28px);
+        height: calc(100% - 28px);
+    }
+
+    .holdings-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .holdings-table th,
+    .holdings-table td {
+        text-align: left;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .holdings-table th {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+    }
+
+    .list {
+        display: grid;
+        gap: 12px;
+    }
+
+    .list-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .list-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .list-row strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .list-row p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+    }
+
+    .list-row span {
+        color: var(--green);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 1040px) {
+        .summary-grid,
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-head {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<section class="dashboard-page">
+    <div class="dashboard-head">
+        <div>
+            <div class="eyebrow">Authenticated dashboard preview</div>
+            <h1>Welcome back, {{ current_user.username }}.</h1>
+            <p>This dashboard gives users a quick view of account value, current holdings, performance trend, and recent activity after login.</p>
+        </div>
+        <div class="quick-actions">
+            <a class="btn btn-primary" href="#analysis">Trade now</a>
+            <a class="btn btn-secondary" href="#history">View history</a>
+        </div>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card card">
+            <span>Virtual cash balance</span>
+            <strong>${{ "{:,.0f}".format(current_user.id|int * 0 + 842300) }}</strong>
+        </div>
+        <div class="summary-card card">
+            <span>Portfolio market value</span>
+            <strong>$163,480</strong>
+        </div>
+        <div class="summary-card card">
+            <span>Total P&amp;L</span>
+            <strong class="green">+$5,780</strong>
+        </div>
+        <div class="summary-card card">
+            <span>Daily move</span>
+            <strong class="green">+1.53%</strong>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="panel card" id="markets">
+            <div class="muted-label">Portfolio performance</div>
+            <h2>How the portfolio is trending over time</h2>
+            <div class="chart-box">
+                <canvas id="dashboardChart" width="720" height="320"></canvas>
+            </div>
+        </div>
+
+        <div class="panel card" id="analysis">
+            <div class="muted-label">Current holdings</div>
+            <h2>Top positions</h2>
+            <table class="holdings-table">
+                <thead>
+                    <tr>
+                        <th>Ticker</th>
+                        <th>Shares</th>
+                        <th>P&amp;L</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>AAPL</td>
+                        <td>50</td>
+                        <td class="green">+$325</td>
+                    </tr>
+                    <tr>
+                        <td>MSFT</td>
+                        <td>30</td>
+                        <td class="green">+$246</td>
+                    </tr>
+                    <tr>
+                        <td>TSLA</td>
+                        <td>20</td>
+                        <td style="color:#ff6b6b;">-$338</td>
+                    </tr>
+                    <tr>
+                        <td>SPY</td>
+                        <td>25</td>
+                        <td class="green">+$310</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="dashboard-grid" style="grid-template-columns: 0.95fr 1.05fr;" id="history">
+        <div class="panel card">
+            <div class="muted-label">Recent transactions</div>
+            <h2>Latest account activity</h2>
+            <div class="list">
+                <div class="list-row">
+                    <div>
+                        <strong>Buy AAPL</strong>
+                        <p>10 shares at $187.50</p>
+                    </div>
+                    <span>Mar 19</span>
+                </div>
+                <div class="list-row">
+                    <div>
+                        <strong>Sell TSLA</strong>
+                        <p>5 shares at $211.20</p>
+                    </div>
+                    <span>Mar 18</span>
+                </div>
+                <div class="list-row">
+                    <div>
+                        <strong>Buy SPY</strong>
+                        <p>20 shares at $520.10</p>
+                    </div>
+                    <span>Mar 17</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel card">
+            <div class="muted-label">What this proves</div>
+            <h2>The first three screens now lead into a working product flow.</h2>
+            <div class="list">
+                <div class="list-row">
+                    <div>
+                        <strong>Screen 1</strong>
+                        <p>The landing page introduces the product and links into real registration and login routes.</p>
+                    </div>
+                    <span>Home</span>
+                </div>
+                <div class="list-row">
+                    <div>
+                        <strong>Screen 2</strong>
+                        <p>The registration page validates inputs, posts to the backend, and redirects users to sign in.</p>
+                    </div>
+                    <span>Register</span>
+                </div>
+                <div class="list-row">
+                    <div>
+                        <strong>Screen 3</strong>
+                        <p>The login page authenticates users and lands them in an authenticated dashboard view.</p>
+                    </div>
+                    <span>Login</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+    (function () {
+        const canvas = document.getElementById("dashboardChart");
+        if (!canvas) return;
+
+        const ctx = canvas.getContext("2d");
+        const width = canvas.width;
+        const height = canvas.height;
+        const padding = 16;
+        const points = [102, 104, 108, 107, 111, 113, 115, 117, 121, 123, 126];
+        const min = Math.min(...points);
+        const max = Math.max(...points);
+        const range = max - min || 1;
+
+        function getY(value) {
+            return padding + (height - padding * 2) - (((value - min) / range) * (height - padding * 2));
+        }
+
+        for (let i = 0; i < 5; i += 1) {
+            const y = padding + ((height - padding * 2) / 4) * i;
+            ctx.beginPath();
+            ctx.moveTo(padding, y);
+            ctx.lineTo(width - padding, y);
+            ctx.strokeStyle = "rgba(255,255,255,0.06)";
+            ctx.stroke();
+        }
+
+        const gradient = ctx.createLinearGradient(0, padding, 0, height - padding);
+        gradient.addColorStop(0, "rgba(30, 215, 96, 0.22)");
+        gradient.addColorStop(1, "rgba(30, 215, 96, 0.01)");
+
+        ctx.beginPath();
+        ctx.moveTo(padding, height - padding);
+        points.forEach((point, index) => {
+            const x = padding + ((width - padding * 2) * index) / (points.length - 1);
+            ctx.lineTo(x, getY(point));
+        });
+        ctx.lineTo(width - padding, height - padding);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        ctx.beginPath();
+        points.forEach((point, index) => {
+            const x = padding + ((width - padding * 2) * index) / (points.length - 1);
+            const y = getY(point);
+            if (index === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = "#1ed760";
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+    })();
+</script>
+{% endblock %}

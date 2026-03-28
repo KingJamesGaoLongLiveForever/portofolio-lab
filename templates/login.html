@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+{% block title %}PortfolioLab — Log In{% endblock %}
+{% block head_extra %}
+<style>
+    .auth-page {
+        width: var(--shell);
+        margin: 0 auto;
+        min-height: calc(100vh - 92px);
+        display: grid;
+        grid-template-columns: minmax(320px, 480px) minmax(380px, 1fr);
+        gap: 34px;
+        align-items: center;
+        padding: 36px 0 72px;
+    }
+
+    .auth-card,
+    .visual-card {
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+    }
+
+    .auth-card {
+        padding: 30px;
+    }
+
+    .visual-card {
+        padding: 26px;
+        background: linear-gradient(180deg, rgba(30, 215, 96, 0.06), rgba(255, 255, 255, 0.02)), var(--surface);
+    }
+
+    .eyebrow {
+        display: inline-block;
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 14px;
+    }
+
+    .auth-card h1,
+    .visual-card h2 {
+        margin: 0 0 12px;
+        font-size: 34px;
+        line-height: 1.02;
+        letter-spacing: -0.05em;
+    }
+
+    .auth-copy,
+    .visual-card p {
+        margin: 0 0 22px;
+        color: var(--muted);
+        line-height: 1.7;
+    }
+
+    .field {
+        margin-bottom: 16px;
+    }
+
+    .field label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .field input {
+        width: 100%;
+        padding: 14px 15px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text);
+        font: inherit;
+        outline: none;
+        transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .field input:focus {
+        border-color: rgba(30, 215, 96, 0.35);
+        box-shadow: 0 0 0 3px rgba(30, 215, 96, 0.08);
+    }
+
+    .field small {
+        display: none;
+        margin-top: 6px;
+        color: var(--danger);
+        font-size: 12px;
+    }
+
+    .field.error input {
+        border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .field.error small {
+        display: block;
+    }
+
+    .meta-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+        margin: 4px 0 18px;
+    }
+
+    .meta-row a,
+    .switch-link a {
+        color: var(--green);
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .switch-link {
+        margin-top: 18px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    .signal-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-top: 18px;
+    }
+
+    .signal-box {
+        padding: 16px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .signal-box span {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 8px;
+    }
+
+    .signal-box strong {
+        font-size: 24px;
+        line-height: 1;
+        letter-spacing: -0.04em;
+    }
+
+    .chart-box {
+        position: relative;
+        height: 240px;
+        border-radius: 18px;
+        overflow: hidden;
+        background:
+            linear-gradient(180deg, rgba(30, 215, 96, 0.08), rgba(30, 215, 96, 0.01)),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: auto, 28px 28px, 28px 28px;
+        margin-top: 18px;
+    }
+
+    .chart-box canvas {
+        position: absolute;
+        inset: 14px;
+        width: calc(100% - 28px);
+        height: calc(100% - 28px);
+    }
+
+    .chart-badge {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(10, 16, 10, 0.7);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        z-index: 1;
+    }
+
+    .toast {
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        z-index: 20;
+        padding: 14px 18px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: rgba(18, 27, 18, 0.95);
+        color: var(--text);
+        box-shadow: var(--shadow);
+        opacity: 0;
+        transform: translateY(-10px);
+        transition: opacity 180ms ease, transform 180ms ease;
+        pointer-events: none;
+    }
+
+    .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .toast.error {
+        border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    @media (max-width: 980px) {
+        .auth-page,
+        .signal-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<section class="auth-page">
+    <div class="auth-card">
+        <div class="eyebrow">Screen 3 · Authentication</div>
+        <h1>Welcome back to PortfolioLab.</h1>
+        <p class="auth-copy">Log in to continue using your virtual portfolio, review analytics, and track your simulated trading performance.</p>
+
+        <form id="loginForm" novalidate>
+            <div class="field" data-field="email">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" placeholder="chenhan.gao@duke.edu">
+                <small>Please enter a valid email address.</small>
+            </div>
+
+            <div class="field" data-field="password">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" placeholder="Enter your password">
+                <small>Password is required.</small>
+            </div>
+
+            <div class="meta-row">
+                <span>Returning users enter here</span>
+                <a href="{{ url_for('register') }}">Create an account</a>
+            </div>
+
+            <button class="btn btn-primary" type="submit" style="width: 100%;">Log in</button>
+        </form>
+
+        <div class="switch-link">Need a new account? <a href="{{ url_for('register') }}">Sign up</a></div>
+    </div>
+
+    <div class="visual-card">
+        <div class="eyebrow">Live product identity</div>
+        <h2>Market signals and portfolio motion stay in view.</h2>
+        <p>The login page keeps the same product language as the landing page so returning users recognize the platform instantly.</p>
+
+        <div class="signal-grid">
+            <div class="signal-box">
+                <span>Markets</span>
+                <strong class="green">+1.8%</strong>
+            </div>
+            <div class="signal-box">
+                <span>Watchlist</span>
+                <strong>12 assets</strong>
+            </div>
+            <div class="signal-box">
+                <span>Benchmarks</span>
+                <strong>SPY / QQQ</strong>
+            </div>
+            <div class="signal-box">
+                <span>Review mode</span>
+                <strong class="green">Active</strong>
+            </div>
+        </div>
+
+        <div class="chart-box">
+            <div class="chart-badge">Signal board</div>
+            <canvas id="loginChart" width="460" height="240"></canvas>
+        </div>
+    </div>
+</section>
+
+<div class="toast" id="toast"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+    (function () {
+        const form = document.getElementById("loginForm");
+        const toast = document.getElementById("toast");
+
+        function showToast(message, type) {
+            toast.textContent = message;
+            toast.className = "toast show" + (type === "error" ? " error" : "");
+            setTimeout(() => {
+                toast.className = "toast";
+            }, 2600);
+        }
+
+        function setError(name, active, message) {
+            const wrapper = document.querySelector('[data-field="' + name + '"]');
+            if (!wrapper) return;
+            wrapper.classList.toggle("error", active);
+            if (message) {
+                const small = wrapper.querySelector("small");
+                if (small) small.textContent = message;
+            }
+        }
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const formData = new FormData(form);
+            const email = (formData.get("email") || "").trim();
+            const password = formData.get("password") || "";
+
+            const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            const passwordValid = password.length > 0;
+            setError("email", !emailValid, "Please enter a valid email address.");
+            setError("password", !passwordValid, "Password is required.");
+
+            if (!emailValid || !passwordValid) {
+                showToast("Please complete both login fields.", "error");
+                return;
+            }
+
+            const button = form.querySelector('button[type="submit"]');
+            button.disabled = true;
+            button.textContent = "Logging in...";
+
+            try {
+                const response = await fetch("{{ url_for('login') }}", {
+                    method: "POST",
+                    body: new URLSearchParams(formData),
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    }
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showToast(data.error || "Unable to log in.", "error");
+                    if (response.status === 404) {
+                        setError("email", true, data.error || "No account found with that email.");
+                    } else {
+                        setError("password", true, data.error || "Incorrect password.");
+                    }
+                    return;
+                }
+
+                showToast("Login successful. Redirecting...");
+                setTimeout(() => {
+                    window.location.href = "{{ url_for('dashboard') }}";
+                }, 1000);
+            } catch (error) {
+                showToast("Something went wrong. Please try again.", "error");
+            } finally {
+                button.disabled = false;
+                button.textContent = "Log in";
+            }
+        });
+
+        document.querySelectorAll(".field input").forEach((input) => {
+            input.addEventListener("input", () => {
+                const wrapper = input.closest(".field");
+                if (wrapper) wrapper.classList.remove("error");
+            });
+        });
+
+        (function drawChart() {
+            const canvas = document.getElementById("loginChart");
+            const ctx = canvas.getContext("2d");
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 16;
+            const points = [62, 64, 68, 67, 71, 75, 74, 79, 83, 87, 92];
+            const min = Math.min(...points);
+            const max = Math.max(...points);
+            const range = max - min || 1;
+
+            function getY(value) {
+                return padding + (height - padding * 2) - (((value - min) / range) * (height - padding * 2));
+            }
+
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < 5; i += 1) {
+                const y = padding + ((height - padding * 2) / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.strokeStyle = "rgba(255,255,255,0.06)";
+                ctx.stroke();
+            }
+
+            const gradient = ctx.createLinearGradient(0, padding, 0, height - padding);
+            gradient.addColorStop(0, "rgba(30, 215, 96, 0.18)");
+            gradient.addColorStop(1, "rgba(30, 215, 96, 0.01)");
+
+            ctx.beginPath();
+            ctx.moveTo(padding, height - padding);
+            points.forEach((point, index) => {
+                const x = padding + ((width - padding * 2) * index) / (points.length - 1);
+                ctx.lineTo(x, getY(point));
+            });
+            ctx.lineTo(width - padding, height - padding);
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            ctx.beginPath();
+            points.forEach((point, index) => {
+                const x = padding + ((width - padding * 2) * index) / (points.length - 1);
+                const y = getY(point);
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = "#1ed760";
+            ctx.lineWidth = 3;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+            ctx.stroke();
+        })();
+    })();
+</script>
+{% endblock %}
