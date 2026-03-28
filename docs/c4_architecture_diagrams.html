@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PortfolioLab C4 Architecture Diagrams</title>
+    <style>
+        :root {
+            --bg: #0b1020;
+            --panel: #121936;
+            --panel-border: #25305f;
+            --text: #eef2ff;
+            --muted: #b3bddb;
+            --accent: #60a5fa;
+            --accent-soft: rgba(96, 165, 250, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at top, rgba(96, 165, 250, 0.18), transparent 30%),
+                linear-gradient(180deg, #09101f 0%, var(--bg) 100%);
+            color: var(--text);
+        }
+
+        .page {
+            width: min(1200px, calc(100% - 40px));
+            margin: 0 auto;
+            padding: 40px 0 72px;
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(34px, 5vw, 54px);
+            line-height: 1.02;
+            letter-spacing: -0.04em;
+        }
+
+        .intro {
+            margin: 0 0 30px;
+            max-width: 860px;
+            color: var(--muted);
+            font-size: 17px;
+            line-height: 1.7;
+        }
+
+        .diagram-card {
+            margin-top: 24px;
+            padding: 24px;
+            border-radius: 22px;
+            border: 1px solid var(--panel-border);
+            background: rgba(18, 25, 54, 0.84);
+            box-shadow: 0 16px 50px rgba(0, 0, 0, 0.28);
+        }
+
+        .eyebrow {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: #bfdbfe;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        h2 {
+            margin: 14px 0 10px;
+            font-size: 28px;
+            letter-spacing: -0.03em;
+        }
+
+        .diagram-card p {
+            margin: 0 0 18px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .mermaid {
+            overflow-x: auto;
+            padding: 12px;
+            border-radius: 18px;
+            background: rgba(7, 12, 28, 0.55);
+        }
+
+        @media (max-width: 720px) {
+            .page {
+                width: min(100% - 24px, 1200px);
+                padding-top: 24px;
+            }
+
+            .diagram-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <h1>PortfolioLab C4 Architecture Diagrams</h1>
+        <p class="intro">
+            This document presents the three required C4 architecture diagrams for PortfolioLab:
+            the System Context diagram, the Container diagram, and the Component diagram for
+            the web application.
+        </p>
+
+        <section class="diagram-card">
+            <div class="eyebrow">Diagram 1</div>
+            <h2>System Context Diagram</h2>
+            <p>
+                This diagram shows PortfolioLab as a complete system and highlights its primary
+                users, the external market data provider, and the project database.
+            </p>
+            <div class="mermaid">
+flowchart LR
+    student["Student / Beginner Investor<br/>Uses the platform to practice investing, review performance, and learn core concepts"]
+    admin["Admin / Instructor<br/>Monitors users, reviews platform activity, and oversees system usage"]
+    portfoliolab["PortfolioLab System<br/>A web-based stock trading simulator with portfolio analytics and educational support"]
+    market["Duke FinTech Market Data Service<br/>Provides daily stock price data"]
+    db[("PortfolioLab Database<br/>Stores users, balances, holdings, and trade history")]
+
+    student -->|"Registers, logs in, researches stocks, places simulated trades"| portfoliolab
+    admin -->|"Reviews users, tracks activity, and monitors system usage"| portfoliolab
+    portfoliolab -->|"Requests stock price data"| market
+    portfoliolab -->|"Reads and writes application data"| db
+            </div>
+        </section>
+
+        <section class="diagram-card">
+            <div class="eyebrow">Diagram 2</div>
+            <h2>Container Diagram</h2>
+            <p>
+                This diagram breaks the system into its major technical containers, including the
+                browser, presentation layer, Flask application, database, and market data integration.
+            </p>
+            <div class="mermaid">
+flowchart LR
+    browser["Web Browser<br/>Renders HTML, CSS, and JavaScript screens"]
+
+    subgraph system["PortfolioLab"]
+        frontend["Presentation Layer<br/>Jinja templates, HTML, CSS, JavaScript"]
+        webapp["Flask Web Application<br/>Routing, validation, session handling, business logic"]
+        db[("SQLite Database<br/>Users, credentials, balances, and account state")]
+        market["Market Data Integration<br/>Client logic for Duke market data API"]
+    end
+
+    external["Duke FinTech Market Data Service<br/>External stock price API"]
+
+    browser -->|"Requests pages and receives UI responses"| webapp
+    webapp -->|"Renders screens through templates"| frontend
+    webapp -->|"Stores and retrieves persistent data"| db
+    webapp -->|"Fetches stock prices and chart data"| market
+    market -->|"API requests / responses"| external
+            </div>
+        </section>
+
+        <section class="diagram-card">
+            <div class="eyebrow">Diagram 3</div>
+            <h2>Component Diagram of the Web Application</h2>
+            <p>
+                This diagram shows the internal components of the PortfolioLab web application and
+                how those components cooperate to support authentication, dashboard features,
+                portfolio analytics, trading simulation, and education-focused content.
+            </p>
+            <div class="mermaid">
+flowchart TB
+    subgraph flask["Flask Web Application"]
+        routes["Route Controller Layer<br/>app.py routes for home, register, login, logout, dashboard"]
+        auth["Authentication Component<br/>Registration, login, logout, session management"]
+        dashboard["Dashboard Component<br/>Portfolio overview, KPIs, holdings summary"]
+        trading["Trading Simulation Component<br/>Simulated buy and sell workflow"]
+        portfolio["Portfolio Analytics Component<br/>Cash balance, holdings, value, and performance metrics"]
+        education["Education Content Component<br/>Learning modules and guided explanations"]
+        market["Market Data Service Component<br/>Retrieves stock price data from external API"]
+        data["Data Access Layer<br/>models.py database functions and persistence logic"]
+    end
+
+    user["User in Browser"]
+    db[("SQLite Database")]
+    external["Duke FinTech Market Data Service"]
+
+    user --> routes
+    routes --> auth
+    routes --> dashboard
+    routes --> trading
+    routes --> portfolio
+    routes --> education
+
+    auth --> data
+    dashboard --> portfolio
+    dashboard --> data
+    trading --> market
+    trading --> portfolio
+    trading --> data
+    portfolio --> data
+    education --> data
+    market --> external
+    data --> db
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: "base",
+            themeVariables: {
+                background: "#0f172a",
+                primaryColor: "#dbeafe",
+                primaryTextColor: "#0f172a",
+                primaryBorderColor: "#60a5fa",
+                lineColor: "#93c5fd",
+                secondaryColor: "#bfdbfe",
+                tertiaryColor: "#e0f2fe",
+                fontFamily: "Inter, Arial, sans-serif"
+            },
+            flowchart: {
+                curve: "basis",
+                nodeSpacing: 35,
+                rankSpacing: 40
+            }
+        });
+    </script>
+</body>
+</html>
