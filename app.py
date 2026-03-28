@@ -79,10 +79,10 @@ def create_app(config_class=Config):
 
             if not row:
                 return jsonify(error='No account found with that email'), 404
+            if not row['is_active']:
+                return jsonify(error='Account disabled'), 403
             if not models.check_password(row['password_hash'], password):
                 return jsonify(error='Incorrect password'), 401
-            if not row['is_active']:
-                return jsonify(error='Your account has been disabled'), 403
 
             login_user(User(row))
             return jsonify(message='Logged in', user=row['username']), 200
