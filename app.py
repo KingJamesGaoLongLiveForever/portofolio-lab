@@ -40,8 +40,6 @@ def create_app(config_class=Config):
 
     @app.route('/')
     def home():
-        if current_user.is_authenticated:
-            return redirect(url_for('dashboard'))
         return render_template('home.html')
 
     @app.route('/register', methods=['GET', 'POST'])
@@ -63,7 +61,7 @@ def create_app(config_class=Config):
 
             models.create_user(db_path, username, email, password)
             return jsonify(message='Account created'), 201
-        return jsonify(message='Send POST with username, email, password, confirm_password'), 200
+        return render_template('signup.html')
 
     @app.route('/login', methods=['GET', 'POST'])
     def login():
@@ -76,14 +74,14 @@ def create_app(config_class=Config):
 
             if not row:
                 return jsonify(error='No account found with that email'), 404
+            if not row['is_active']:
+                return jsonify(error='Account disabled'), 403
             if not models.check_password(row['password_hash'], password):
                 return jsonify(error='Incorrect password'), 401
-            if not row['is_active']:
-                return jsonify(error='Your account has been disabled'), 403
 
             login_user(User(row))
             return jsonify(message='Logged in', user=row['username']), 200
-        return jsonify(message='Send POST with email, password'), 200
+        return render_template('login.html')
 
     @app.route('/logout')
     @login_required

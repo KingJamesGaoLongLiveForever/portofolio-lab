@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortfolioLab — Sign In</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0e0a;
+      --card: #151a15;
+      --border: #1e261e;
+      --text: #e8ede8;
+      --muted: #7a8a7a;
+      --green: #22c55e;
+      --input-bg: #111611;
+      --radius: 10px;
+    }
+
+    html { font-size: 15px; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -180px;
+      left: 34%;
+      width: 620px;
+      height: 620px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34,197,94,.08), transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .navbar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 40px;
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, var(--green), #0d3d1a);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -.3px;
+    }
+
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .86rem;
+      font-weight: 600;
+    }
+
+    .nav-link:hover { color: var(--green); }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(320px, 430px);
+      justify-content: center;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px 40px 64px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .auth-card {
+      padding: 34px 30px;
+    }
+
+    .eyebrow {
+      font-size: .7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--green);
+      margin-bottom: 12px;
+    }
+
+    .auth-card h1 {
+      font-size: 1.55rem;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    .auth-card > p {
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    .field label {
+      display: block;
+      font-size: .75rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: .92rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      outline: none;
+      transition: border .2s, box-shadow .2s;
+    }
+
+    .field input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+    }
+
+    .field-note {
+      color: var(--muted);
+      font-size: .72rem;
+      margin-top: 6px;
+    }
+
+    .helper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-size: .76rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .helper-row a {
+      color: var(--green);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .helper-row a:hover { text-decoration: underline; }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      font-family: inherit;
+      font-size: .88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #041006;
+      background: var(--green);
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: opacity .2s;
+    }
+
+    .btn-primary:hover { opacity: .9; }
+
+    .footer-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 22px;
+      font-size: .84rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-row span { color: var(--muted); }
+
+    .footer-row a {
+      color: var(--green);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-row a:hover { text-decoration: underline; }
+
+    @media (max-width: 920px) {
+      .page { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .navbar, .page { padding-left: 20px; padding-right: 20px; }
+      .auth-card { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="brand-link" href="/">
+      <div class="logo"></div>
+      <div class="brand">PORTFOLIOLAB</div>
+    </a>
+    <a class="nav-link" href="/">Back to home</a>
+  </nav>
+
+  <main class="page">
+    <section class="card auth-card">
+      <div class="eyebrow">Secure account access</div>
+      <h1>Sign in to PortfolioLab.</h1>
+      <p>Sign in to keep learning the basics of trading in a simple, risk-free space.</p>
+
+      <form method="post" action="/login">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="name@example.com" autocomplete="email" required />
+          <div class="field-note">Use the email address linked to your account.</div>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+        </div>
+
+        <div class="helper-row">
+          <span>Session starts after successful login.</span>
+          <a href="/register">Create account</a>
+        </div>
+
+        <button class="btn-primary" type="submit">Sign In</button>
+      </form>
+
+      <div class="footer-row">
+        <span>New to PortfolioLab?</span>
+        <a href="/register">Register here</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.querySelector('form');
+      const button = form.querySelector('button[type="submit"]');
+
+      form.addEventListener('submit', function () {
+        button.textContent = 'Signing In...';
+      });
+    })();
+  </script>
+</body>
+</html>
