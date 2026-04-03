@@ -5,7 +5,8 @@ import models
 
 login_manager = LoginManager()
 
-# Flask-Login needs a User class with specific properties.
+# Pass a User class to Flask-Login session manager and define class properties here
+# UserMixin: inherit from this for 'is_active' property
 class User(UserMixin):
     def __init__(self, row):
         self.id       = row['id']
@@ -17,14 +18,17 @@ class User(UserMixin):
     def get_id(self):
         return str(self.id)
 
+    # Is the user's account enabled (i.e. does it exist, is it not banned?)
     @property
     def is_active(self):
         return self.active
 
+# Factory pattern to create app — use 'config_class' to enable multiple ways of building object
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
 
+    # Loop in login_manager object
     login_manager.init_app(app)
     login_manager.login_view = 'login'
 
@@ -33,17 +37,23 @@ def create_app(config_class=Config):
     # Create tables on startup if they don't exist
     models.init_db(db_path)
 
-    @login_manager.user_loader
+    @login_manager.user_loader    # HOOK - on each page visit, find specific uesr in the database
     def load_user(user_id):
         row = models.get_user_by_id(db_path, user_id)
         return User(row) if row else None
 
+
+    # Display different home page depending on whether user is authenticated
+    # TODO: ensure render/redirect destinations match actual HTML pages
     @app.route('/')
     def home():
         if current_user.is_authenticated:
             return redirect(url_for('dashboard'))
         return render_template('home.html')
 
+
+    # Render either signup page or register user, checking form logic
+    # TODO: ensure frontend sends appropriate GET or POST requests
     @app.route('/register', methods=['GET', 'POST'])
     def register():
         if current_user.is_authenticated:
@@ -66,6 +76,9 @@ def create_app(config_class=Config):
             models.create_user(db_path, username, email, password)
             return jsonify(message='Account created'), 201
 
+    # Perform 3-step security check 
+    # 1) does this account already exist?   2) is account active?   3) does password match?
+    # TODO: ensure frontend sends appropriate GET or POST request
     @app.route('/login', methods=['GET', 'POST'])
     def login():
         if current_user.is_authenticated:
