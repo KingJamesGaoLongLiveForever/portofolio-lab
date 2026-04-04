@@ -1,0 +1,23 @@
+.holdings-headline {
+    margin-bottom: 18px;
+}
+
+.holding-symbol {
+    font-weight: 700;
+}
+
+.holding-type {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.data-table .page-actions {
+    gap: 8px;
+}
+
+.data-table .btn {
+    padding: 8px 12px;
+    font-size: 11px;
+}

@@ -1,0 +1,48 @@
+.transactions-toolbar {
+    margin-bottom: 18px;
+}
+
+.results-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.side-badge-buy {
+    color: var(--green);
+}
+
+.side-badge-sell {
+    color: var(--danger);
+}
+
+.asset-symbol {
+    font-weight: 700;
+}
+
+.asset-type {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.data-table .page-actions {
+    gap: 8px;
+}
+
+.data-table .btn {
+    padding: 8px 12px;
+    font-size: 11px;
+}
+
+@media (max-width: 900px) {
+    .results-meta {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

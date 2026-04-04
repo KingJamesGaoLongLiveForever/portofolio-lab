@@ -1,0 +1,579 @@
+{% extends "base.html" %}
+{% block title %}PortfolioLab — Trade{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trade.css') }}">
+{% endblock %}
+{% block content %}
+<section class="page-shell">
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Live trade workspace</div>
+            <h1>{{ snapshot.symbol }}</h1>
+            <p>Review live-style price action, switch chart ranges, scan recent headlines, and place a paper trade from one screen.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+            <a class="btn btn-primary" href="{{ url_for('transactions') }}">View transactions</a>
+        </div>
+    </div>
+
+    <div class="robinhood-layout">
+        <section class="robinhood-main">
+            <article class="panel card hero-chart-card">
+                <div class="hero-price-row">
+                    <div>
+                        <div class="price-line" id="quotePrice">{{ snapshot.price|currency }}</div>
+                        <div id="quoteChange" class="price-change {{ 'text-positive' if snapshot.change_pct > 0 else 'text-negative' if snapshot.change_pct < 0 else 'text-muted' }}">
+                            {{ '%+.2f%% today'|format(snapshot.change_pct) }}
+                        </div>
+                        <div class="chart-reading" id="chartReading">{{ snapshot.selected_range }} chart - hover over the line for an exact price</div>
+                    </div>
+                    <div class="hero-range-tabs" id="rangeTabs">
+                        {% for range_key in snapshot.available_ranges %}
+                        <button type="button" class="range-tab {{ 'active' if range_key == snapshot.selected_range else '' }}" data-range="{{ range_key }}">{{ range_key }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="chart-shell robinhood-chart-shell">
+                    <canvas id="historyChart" width="920" height="360"></canvas>
+                    <div class="chart-tooltip" id="chartTooltip"></div>
+                </div>
+
+                <div class="snapshot-stats-grid">
+                    <div class="snapshot-stat">
+                        <span>Previous close</span>
+                        <strong id="quotePreviousClose">{{ snapshot.previous_close|currency }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span id="quoteHighLabel">{{ snapshot.selected_range }} high</span>
+                        <strong id="quoteHigh">{{ snapshot.high_30d|currency }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span id="quoteLowLabel">{{ snapshot.selected_range }} low</span>
+                        <strong id="quoteLow">{{ snapshot.low_30d|currency }}</strong>
+                    </div>
+                </div>
+            </article>
+
+            <article class="panel card live-news-card">
+                <div class="section-meta">Live news</div>
+                <h2 class="section-title">Latest headlines for {{ snapshot.symbol }}</h2>
+                <div class="news-feed-list" id="newsList">
+                    {% for article in news_items %}
+                    <article class="news-feed-item">
+                        <div class="news-meta">
+                            <span>{{ article.source }}</span>
+                            <span>{{ article.time_published|short_date }}</span>
+                        </div>
+                        <h3><a href="{{ article.url }}" target="_blank" rel="noreferrer">{{ article.title }}</a></h3>
+                        <p>{{ article.summary }}</p>
+                    </article>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+
+        <aside class="robinhood-side">
+            <article class="panel card">
+                <form id="tradeForm" class="trade-form" novalidate>
+                    <div class="form-group">
+                        <label class="form-label" for="symbol">Symbol</label>
+                        <input class="form-input" id="symbol" name="symbol" type="text" placeholder="AAPL" maxlength="10" value="{{ snapshot.symbol }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="asset_type">Asset type</label>
+                        <select class="form-select" id="asset_type" name="asset_type">
+                            <option value="STOCK" {{ 'selected' if snapshot.asset_type == 'Stock' else '' }}>Stock</option>
+                            <option value="ETF" {{ 'selected' if snapshot.asset_type == 'ETF' else '' }}>ETF</option>
+                            <option value="CRYPTO" {{ 'selected' if snapshot.asset_type == 'Crypto' else '' }}>Crypto</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="side">Order side</label>
+                        <select class="form-select" id="side" name="side">
+                            <option value="BUY" {{ 'selected' if selected_side == 'BUY' else '' }}>Buy</option>
+                            <option value="SELL" {{ 'selected' if selected_side == 'SELL' else '' }}>Sell</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="quantity">Quantity</label>
+                        <input class="form-input" id="quantity" name="quantity" type="number" min="0.01" step="0.01" placeholder="10">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="price">Limit / reference price</label>
+                        <input class="form-input" id="price" name="price" type="number" min="0.01" step="0.01" placeholder="185.50" value="{{ snapshot.price }}">
+                    </div>
+
+                    <button class="btn btn-primary" type="submit">Submit trade</button>
+                    <p class="helper-copy">Orders are simulated only. Successful submissions update holdings, cash balance, and transaction history immediately.</p>
+                </form>
+            </article>
+
+            <article class="panel card">
+                <div class="section-meta">Execution guardrails</div>
+                <h2 class="section-title">How the trade engine behaves</h2>
+                <div class="education-list">
+                    <div class="education-item">
+                        <h3>Buy validation</h3>
+                        <p>Buy orders check available cash before execution. Orders that exceed cash balance are rejected with a clear error message.</p>
+                    </div>
+                    <div class="education-item">
+                        <h3>Sell validation</h3>
+                        <p>Sell orders require enough quantity in the current holdings ledger. The engine prevents overselling.</p>
+                    </div>
+                    <div class="education-item">
+                        <h3>Decision support</h3>
+                        <p>Use the main chart, time-range tabs, and visible news feed together before deciding to buy or sell.</p>
+                    </div>
+                </div>
+            </article>
+        </aside>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+    (function () {
+        const form = document.getElementById("tradeForm");
+        const symbolInput = document.getElementById("symbol");
+        const priceInput = document.getElementById("price");
+        const assetTypeInput = document.getElementById("asset_type");
+        const historyChart = document.getElementById("historyChart");
+        const chartTooltip = document.getElementById("chartTooltip");
+        const quotePrice = document.getElementById("quotePrice");
+        const quoteChange = document.getElementById("quoteChange");
+        const quotePreviousClose = document.getElementById("quotePreviousClose");
+        const quoteHigh = document.getElementById("quoteHigh");
+        const quoteLow = document.getElementById("quoteLow");
+        const quoteHighLabel = document.getElementById("quoteHighLabel");
+        const quoteLowLabel = document.getElementById("quoteLowLabel");
+        const chartReading = document.getElementById("chartReading");
+        const newsList = document.getElementById("newsList");
+        const rangeTabs = document.getElementById("rangeTabs");
+        let currentSnapshot = {{ snapshot|tojson }};
+        let selectedRange = currentSnapshot.selected_range || "1M";
+        let chartPoints = [];
+        let chartLayout = null;
+        let hoveredPointIndex = null;
+        if (!form) return;
+
+        function formatCurrency(value, minimumFractionDigits = 2, maximumFractionDigits = 2) {
+            const numericValue = Number(value || 0);
+            return `$${numericValue.toLocaleString(undefined, {
+                minimumFractionDigits,
+                maximumFractionDigits
+            })}`;
+        }
+
+        function formatSignedCurrency(value) {
+            const numericValue = Number(value || 0);
+            return `${numericValue >= 0 ? "+" : "-"}${formatCurrency(Math.abs(numericValue))}`;
+        }
+
+        function formatSignedPercent(value) {
+            const numericValue = Number(value || 0);
+            return `${numericValue >= 0 ? "+" : ""}${numericValue.toFixed(2)}%`;
+        }
+
+        function parsePointDate(rawDate) {
+            if (!rawDate) return null;
+            const normalized = rawDate.includes("T") ? rawDate : `${rawDate}T00:00:00`;
+            const parsed = new Date(normalized);
+            return Number.isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        function formatChartDate(rawDate, mode = "full", span = selectedRange) {
+            const parsedDate = parsePointDate(rawDate);
+            if (!parsedDate) return rawDate || "";
+
+            const options = mode === "axis"
+                ? (span === "1Y" ? { month: "short", year: "2-digit" } : { month: "short", day: "numeric" })
+                : { month: "short", day: "numeric", year: "numeric" };
+
+            return new Intl.DateTimeFormat("en-US", options).format(parsedDate);
+        }
+
+        function buildNiceTicks(minValue, maxValue, targetTickCount = 5) {
+            if (minValue === maxValue) {
+                const padding = Math.max(Math.abs(minValue) * 0.02, 1);
+                minValue -= padding;
+                maxValue += padding;
+            }
+
+            const range = maxValue - minValue;
+            const roughStep = range / Math.max(targetTickCount - 1, 1);
+            const magnitude = 10 ** Math.floor(Math.log10(roughStep || 1));
+            const residual = roughStep / magnitude;
+            let niceResidual = 10;
+
+            if (residual <= 1) niceResidual = 1;
+            else if (residual <= 2) niceResidual = 2;
+            else if (residual <= 5) niceResidual = 5;
+
+            const step = niceResidual * magnitude;
+            const niceMin = Math.floor(minValue / step) * step;
+            const niceMax = Math.ceil(maxValue / step) * step;
+            const ticks = [];
+
+            for (let value = niceMin; value <= niceMax + step / 2; value += step) {
+                ticks.push(Number(value.toFixed(10)));
+            }
+
+            return {
+                ticks,
+                min: niceMin,
+                max: niceMax
+            };
+        }
+
+        function getXAxisIndexes(length) {
+            const labelCount = length > 90 ? 6 : length > 30 ? 5 : 4;
+            const indexes = [];
+
+            for (let i = 0; i < labelCount; i += 1) {
+                indexes.push(Math.round(((length - 1) * i) / Math.max(labelCount - 1, 1)));
+            }
+
+            return [...new Set(indexes)];
+        }
+
+        function prepareCanvas() {
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const rect = historyChart.getBoundingClientRect();
+            const width = Math.max(Math.floor(rect.width), 320);
+            const height = 360;
+
+            historyChart.width = Math.floor(width * devicePixelRatio);
+            historyChart.height = Math.floor(height * devicePixelRatio);
+            historyChart.style.height = `${height}px`;
+
+            const ctx = historyChart.getContext("2d");
+            ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+            return { ctx, width, height };
+        }
+
+        function updatePrimaryQuote(snapshot, pointIndex = null) {
+            if (!snapshot) return;
+
+            if (pointIndex === null || !snapshot.history || !snapshot.history[pointIndex]) {
+                quotePrice.textContent = formatCurrency(snapshot.price);
+                quoteChange.textContent = `${formatSignedPercent(snapshot.change_pct)} today`;
+                quoteChange.className = `price-change ${snapshot.change_pct > 0 ? "text-positive" : snapshot.change_pct < 0 ? "text-negative" : "text-muted"}`;
+                chartReading.textContent = `${snapshot.selected_range} chart - hover over the line for an exact price`;
+                return;
+            }
+
+            const hoveredPoint = snapshot.history[pointIndex];
+            const startValue = Number((snapshot.history[0] && snapshot.history[0].close) || snapshot.previous_close || hoveredPoint.close || 0);
+            const hoveredValue = Number(hoveredPoint.close || 0);
+            const delta = hoveredValue - startValue;
+            const percentDelta = startValue ? (delta / startValue) * 100 : 0;
+
+            quotePrice.textContent = formatCurrency(hoveredValue);
+            quoteChange.textContent = `${formatSignedPercent(percentDelta)} (${formatSignedCurrency(delta)})`;
+            quoteChange.className = `price-change ${delta > 0 ? "text-positive" : delta < 0 ? "text-negative" : "text-muted"}`;
+            chartReading.textContent = `${formatChartDate(hoveredPoint.date, "full", snapshot.selected_range)} - ${snapshot.selected_range} view`;
+        }
+
+        function drawHistoryChart(snapshot) {
+            if (!historyChart || !snapshot || !snapshot.history || !snapshot.history.length) return;
+
+            const { ctx, width, height } = prepareCanvas();
+            const padding = { top: 18, right: 20, bottom: 44, left: 72 };
+            const values = snapshot.history.map((point) => Number(point.close || 0));
+            const rawMin = Math.min(...values);
+            const rawMax = Math.max(...values);
+            const tickConfig = buildNiceTicks(rawMin, rawMax, 5);
+            const min = tickConfig.min;
+            const max = tickConfig.max;
+            const range = max - min || 1;
+            const chartWidth = width - padding.left - padding.right;
+            const chartHeight = height - padding.top - padding.bottom;
+            const positiveMove = values[values.length - 1] >= values[0];
+            const lineColor = positiveMove ? "#1ed760" : "#ff5c7a";
+
+            function getY(value) {
+                return padding.top + chartHeight - (((value - min) / range) * chartHeight);
+            }
+
+            function getX(index) {
+                return padding.left + (chartWidth * index) / Math.max(values.length - 1, 1);
+            }
+
+            ctx.clearRect(0, 0, width, height);
+            ctx.font = "12px Inter, system-ui, sans-serif";
+            ctx.fillStyle = "rgba(149, 165, 149, 0.88)";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.lineWidth = 1;
+
+            chartLayout = { width, height, padding, chartWidth, chartHeight };
+
+            tickConfig.ticks.forEach((labelValue) => {
+                const y = getY(labelValue);
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.strokeStyle = "rgba(255,255,255,0.06)";
+                ctx.stroke();
+                ctx.fillText(formatCurrency(labelValue), padding.left - 12, y);
+            });
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            getXAxisIndexes(values.length).forEach((index) => {
+                const x = getX(index);
+                ctx.beginPath();
+                ctx.moveTo(x, padding.top);
+                ctx.lineTo(x, height - padding.bottom);
+                ctx.strokeStyle = "rgba(255,255,255,0.04)";
+                ctx.stroke();
+                ctx.fillText(formatChartDate(snapshot.history[index].date, "axis", snapshot.selected_range), x, height - padding.bottom + 10);
+            });
+
+            const gradient = ctx.createLinearGradient(0, padding.top, 0, height - padding.bottom);
+            gradient.addColorStop(0, positiveMove ? "rgba(30, 215, 96, 0.24)" : "rgba(255, 92, 122, 0.22)");
+            gradient.addColorStop(1, positiveMove ? "rgba(30, 215, 96, 0.01)" : "rgba(255, 92, 122, 0.01)");
+
+            ctx.beginPath();
+            ctx.moveTo(padding.left, height - padding.bottom);
+            chartPoints = [];
+            values.forEach((point, index) => {
+                const x = getX(index);
+                const y = getY(point);
+                chartPoints.push({ x, y, value: point, label: snapshot.history[index].date || "", index });
+                ctx.lineTo(x, y);
+            });
+            ctx.lineTo(width - padding.right, height - padding.bottom);
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            ctx.beginPath();
+            values.forEach((point, index) => {
+                const x = getX(index);
+                const y = getY(point);
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 3;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+            ctx.strokeStyle = "rgba(255,255,255,0.08)";
+            ctx.beginPath();
+            ctx.moveTo(padding.left, height - padding.bottom);
+            ctx.lineTo(width - padding.right, height - padding.bottom);
+            ctx.stroke();
+
+            const activePoint = hoveredPointIndex !== null ? chartPoints[hoveredPointIndex] : chartPoints[chartPoints.length - 1];
+            if (activePoint) {
+                if (hoveredPointIndex !== null) {
+                    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(activePoint.x, padding.top);
+                    ctx.lineTo(activePoint.x, height - padding.bottom);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(padding.left, activePoint.y);
+                    ctx.lineTo(width - padding.right, activePoint.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                ctx.beginPath();
+                ctx.arc(activePoint.x, activePoint.y, hoveredPointIndex !== null ? 5 : 4, 0, Math.PI * 2);
+                ctx.fillStyle = lineColor;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "#081008";
+                ctx.stroke();
+            }
+        }
+
+        function positionTooltip(point) {
+            if (!point || !chartTooltip || !chartLayout) return;
+
+            const left = Math.min(chartLayout.width - 88, Math.max(88, point.x));
+            const top = Math.max(18, point.y - 18);
+            chartTooltip.style.display = "block";
+            chartTooltip.style.left = `${left}px`;
+            chartTooltip.style.top = `${top}px`;
+            chartTooltip.innerHTML = `<strong>${formatCurrency(point.value)}</strong><span>${formatChartDate(point.label, "full", currentSnapshot.selected_range)}</span>`;
+        }
+
+        function clearHoverState() {
+            hoveredPointIndex = null;
+            if (chartTooltip) chartTooltip.style.display = "none";
+            updatePrimaryQuote(currentSnapshot);
+            drawHistoryChart(currentSnapshot);
+        }
+
+        function getNearestPointIndex(event) {
+            if (!chartPoints.length || !chartLayout) return null;
+
+            const rect = historyChart.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+
+            if (
+                mouseX < chartLayout.padding.left ||
+                mouseX > chartLayout.width - chartLayout.padding.right ||
+                mouseY < chartLayout.padding.top ||
+                mouseY > chartLayout.height - chartLayout.padding.bottom
+            ) {
+                return null;
+            }
+
+            let nearestIndex = 0;
+            let nearestDistance = Infinity;
+
+            chartPoints.forEach((point, index) => {
+                const distance = Math.abs(point.x - mouseX);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestIndex = index;
+                }
+            });
+
+            return nearestIndex;
+        }
+
+        function updateSnapshotUI(snapshot) {
+            currentSnapshot = snapshot;
+            selectedRange = snapshot.selected_range || selectedRange;
+            hoveredPointIndex = null;
+            priceInput.value = snapshot.price;
+
+            if (snapshot.asset_type === "ETF") assetTypeInput.value = "ETF";
+            else if (snapshot.asset_type === "Crypto") assetTypeInput.value = "CRYPTO";
+            else assetTypeInput.value = "STOCK";
+
+            document.querySelector(".page-head h1").textContent = snapshot.symbol;
+            document.querySelector(".live-news-card .section-title").textContent = `Latest headlines for ${snapshot.symbol}`;
+            quotePreviousClose.textContent = formatCurrency(snapshot.previous_close);
+            quoteHigh.textContent = formatCurrency(snapshot.high_30d);
+            quoteLow.textContent = formatCurrency(snapshot.low_30d);
+            quoteHighLabel.textContent = `${snapshot.selected_range} high`;
+            quoteLowLabel.textContent = `${snapshot.selected_range} low`;
+
+            document.querySelectorAll(".range-tab").forEach((button) => {
+                button.classList.toggle("active", button.dataset.range === selectedRange);
+            });
+
+            updatePrimaryQuote(snapshot);
+            if (chartTooltip) chartTooltip.style.display = "none";
+            drawHistoryChart(snapshot);
+        }
+
+        function renderNews(newsItems) {
+            if (!newsList) return;
+            newsList.innerHTML = "";
+
+            (newsItems || []).forEach((article) => {
+                const item = document.createElement("article");
+                item.className = "news-feed-item";
+                item.innerHTML = `
+                    <div class="news-meta">
+                        <span>${article.source || "Market feed"}</span>
+                        <span>${article.time_published || ""}</span>
+                    </div>
+                    <h3><a href="${article.url || "#"}" target="_blank" rel="noreferrer">${article.title || "Untitled article"}</a></h3>
+                    <p>${article.summary || "No summary available."}</p>
+                `;
+                newsList.appendChild(item);
+            });
+        }
+
+        async function refreshQuote() {
+            const symbol = (symbolInput.value || "").trim().toUpperCase();
+            if (!symbol) return;
+            try {
+                const response = await fetch(`{{ url_for('quote') }}?symbol=${encodeURIComponent(symbol)}&range=${encodeURIComponent(selectedRange)}`);
+                const data = await response.json();
+                if (response.ok) {
+                    updateSnapshotUI(data);
+                    renderNews(data.news);
+                }
+            } catch (error) {
+                // Keep the current snapshot if the quote refresh fails.
+            }
+        }
+
+        historyChart.addEventListener("mousemove", function (event) {
+            const nearestIndex = getNearestPointIndex(event);
+            if (nearestIndex === null) {
+                clearHoverState();
+                return;
+            }
+
+            hoveredPointIndex = nearestIndex;
+            updatePrimaryQuote(currentSnapshot, nearestIndex);
+            drawHistoryChart(currentSnapshot);
+            positionTooltip(chartPoints[nearestIndex]);
+        });
+
+        historyChart.addEventListener("mouseleave", clearHoverState);
+        window.addEventListener("resize", function () {
+            drawHistoryChart(currentSnapshot);
+            if (hoveredPointIndex !== null && chartPoints[hoveredPointIndex]) {
+                positionTooltip(chartPoints[hoveredPointIndex]);
+            }
+        });
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const submitButton = form.querySelector('button[type="submit"]');
+            const formData = new FormData(form);
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
+
+            try {
+                const response = await fetch("{{ url_for('trade') }}", {
+                    method: "POST",
+                    body: new URLSearchParams(formData),
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    }
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.error || "Unable to submit the trade.");
+                    return;
+                }
+
+                window.location.href = "{{ url_for('transactions') }}";
+            } catch (error) {
+                alert("Something went wrong while submitting the trade.");
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit trade";
+            }
+        });
+
+        symbolInput.addEventListener("change", refreshQuote);
+        symbolInput.addEventListener("blur", refreshQuote);
+        rangeTabs.addEventListener("click", function (event) {
+            const button = event.target.closest(".range-tab");
+            if (!button) return;
+            selectedRange = button.dataset.range;
+            refreshQuote();
+        });
+
+        drawHistoryChart(currentSnapshot);
+        renderNews({{ news_items|tojson }});
+    })();
+</script>
+{% endblock %}
