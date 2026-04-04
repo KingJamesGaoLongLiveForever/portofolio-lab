@@ -11,6 +11,8 @@ def _connect(db_path):
     return conn
 
 
+# NOTE: 'cash_balance' property defined as REAL 
+# TODO: to prevent floating point errors, always round to 2 decimal places
 def init_db(db_path):
     """Create the users table if it doesn't already exist."""
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
@@ -26,6 +28,34 @@ def init_db(db_path):
             cash_balance   REAL    DEFAULT 1000000.00,
             created_at     TEXT    DEFAULT CURRENT_TIMESTAMP
         )
+    ''')
+
+    conn.executescript('''
+        CREATE TABLE IF NOT EXISTS transactions (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL,
+            ticker      TEXT    NOT NULL,
+            shares      INTEGER NOT NULL,
+            price       REAL    NOT NULL,
+            action      TEXT    CHECK(action IN ('buy', 'sell')),
+            timestamp   TEXT    DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id)
+        );
+
+        CREATE TABLE IF NOT EXISTS holdings (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL,
+            ticker      TEXT    NOT NULL,
+            share_count INTEGER DEFAULT 0,
+            UNIQUE(user_id, ticker),
+            FOREIGN KEY (user_id) REFERENCES users (id)
+        );
+
+        CREATE TABLE IF NOT EXISTS stock_prices (
+            ticker       TEXT PRIMARY KEY,
+            price        REAL NOT NULL,
+            last_updated TEXT DEFAULT CURRENT_TIMESTAMP
+        );
     ''')
     conn.commit()
     conn.close()
