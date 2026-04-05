@@ -1,0 +1,43 @@
+flowchart LR
+    U[Anonymous or Authenticated User]
+    B[Browser]
+
+    subgraph TB1[Trust Boundary: Internet to Application]
+        A[Auth Routes]
+        M[Main Routes]
+    end
+
+    subgraph TB2[Trust Boundary: Application Services]
+        P[Portfolio Service]
+        R[Portfolio Repository]
+        S[Market Data Service]
+    end
+
+    subgraph TB3[Trust Boundary: Local Persistence]
+        DB[(SQLite Database)]
+    end
+
+    subgraph TB4[Trust Boundary: External Providers]
+        Y[Yahoo Finance]
+        AV[Alpha Vantage]
+        GN[Google News]
+    end
+
+    U -->|use browser| B
+    B -->|register or login requests| A
+    B -->|dashboard, holdings, transactions, trade, quote requests| M
+
+    A -->|read or create user| R
+    A -->|set Flask session cookie| B
+
+    M -->|read portfolio data and submit trade| P
+    P -->|query or update users, holdings, transactions| R
+    R -->|SQL reads and writes| DB
+
+    M -->|request quote and news| S
+    S -->|quote and history| Y
+    S -->|quote and news fallback| AV
+    S -->|RSS news| GN
+    S -->|news and quote payloads| M
+
+    M -->|HTML and JSON responses| B
