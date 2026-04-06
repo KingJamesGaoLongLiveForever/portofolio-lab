@@ -1,7 +1,10 @@
 {% extends "base.html" %}
+{% from "partials/glossary_term.html" import glossary_term %}
 {% block title %}PortfolioLab — Dashboard{% endblock %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glossary.css') }}">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
 {% endblock %}
 {% block content %}
 <section class="page-shell">
@@ -18,6 +21,12 @@
         </div>
     </div>
 
+    <div class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+        <button type="button" class="dashboard-tab active" role="tab" aria-selected="true" data-tab-target="overview">Overview</button>
+        <button type="button" class="dashboard-tab" role="tab" aria-selected="false" data-tab-target="portfolio-analysis">Portfolio analysis</button>
+    </div>
+
+    <div class="dashboard-pane active" data-dashboard-pane="overview" role="tabpanel">
     <div class="summary-grid">
         <div class="summary-card card">
             <span>Total account value</span>
@@ -43,15 +52,13 @@
         <article class="panel card">
             <div class="section-meta">Allocation snapshot</div>
             <h2 class="section-title">Where your capital is currently allocated</h2>
-            <p class="chart-caption">The chart is driven by current holdings, so changes in the portfolio are reflected here automatically.</p>
-            {% if summary.allocation_points %}
-                <div class="chart-shell">
-                    <canvas id="dashboardChart" width="720" height="320"></canvas>
-                </div>
+            <p class="chart-caption">Weights reflect cash plus live market values of open positions.</p>
+            {% if analytics.pie.labels %}
+                <div class="chart-shell chart-shell-plotly" data-dashboard-chart-mount="pie"></div>
             {% else %}
                 <div class="empty-state">
-                    <h3>No holdings yet</h3>
-                    <p>This account does not have any open positions, so there is no allocation chart to display yet.</p>
+                    <h3>No allocation data</h3>
+                    <p>Add positions or cash to see an allocation breakdown.</p>
                 </div>
             {% endif %}
         </article>
@@ -147,53 +154,259 @@
             </div>
         </article>
     </div>
+    </div>
+
+    <div class="dashboard-pane" data-dashboard-pane="portfolio-analysis" role="tabpanel" hidden>
+        <div class="panel-grid dashboard-analytics-grid">
+            <article class="panel card dashboard-analytics-metric" data-glossary-context="portfolio-sharpe">
+                <div class="section-meta">Risk-adjusted return</div>
+                <h2 class="section-title">Portfolio Sharpe ratio {{ glossary_term('Sharpe', 'Risk-adjusted excess return versus cash; higher often means more reward per unit of risk.') }}</h2>
+                <p class="analytics-sharpe-value">{{ '%.4f'|format(analytics.sharpe_ratio) }}</p>
+                <p class="chart-caption">Based on reconstructed daily portfolio values over the recent window (same risk-free assumption as the trade screen).</p>
+            </article>
+
+            <article class="panel card dashboard-analytics-wide">
+                <div class="section-meta">Benchmark comparison</div>
+                <h2 class="section-title">Portfolio value vs SPY (indexed)</h2>
+                <p class="chart-caption">Solid line: portfolio total value (USD). Dashed: SPY rebased to 100 at the start of the window. Gray reference: $1M starting capital.</p>
+                <div
+                    class="chart-shell chart-shell-plotly chart-shell-tall"
+                    data-dashboard-chart-mount="line"
+                    data-chart-window-control
+                    data-default-window="{{ analytics.line_trading_days_full }}"
+                    data-line-last-n="{{ analytics.line.dates|length }}"
+                >
+                    <div class="chart-window-toggle" role="group" aria-label="Line chart window">
+                        <button type="button" class="chart-window-btn" data-window="10">10D</button>
+                        <button type="button" class="chart-window-btn active" data-window="30">30D</button>
+                    </div>
+                    {% if not analytics.has_line_data %}
+                    <div class="empty-state chart-empty-inline chart-empty-overlay">
+                        <p>Not enough overlapping price history to plot this series yet. Trade a few symbols and allow prices to cache.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+
+            <article class="panel card dashboard-analytics-wide" data-glossary-context="efficient-frontier">
+                <div class="section-meta">Efficient frontier (MVP)</div>
+                <h2 class="section-title">Risk / return cloud vs your portfolio {{ glossary_term('Efficient Frontier', 'Risk/return combinations from mixing assets; the cloud shows random weights; your dot is where you actually sit.') }}</h2>
+                <p class="chart-caption">Simulated random weights among your holdings (and SPY when needed) using recent daily returns. The highlighted point is your realized portfolio over the same window.</p>
+                {% if analytics.frontier.frontier_points|length > 0 %}
+                <div class="chart-shell chart-shell-plotly chart-shell-tall" data-dashboard-chart-mount="frontier"></div>
+                {% else %}
+                <div class="empty-state chart-empty-inline">
+                    <p>Open at least one position and cache price history to see a risk–return simulation.</p>
+                </div>
+                {% endif %}
+            </article>
+        </div>
+    </div>
 </section>
+<script type="application/json" id="dashboardAnalyticsJson">{{ analytics | tojson }}</script>
 {% endblock %}
 {% block scripts %}
 <script>
     (function () {
-        const canvas = document.getElementById("dashboardChart");
-        const points = {{ summary.allocation_points|tojson }};
-        if (!canvas || !points.length) return;
+        var PLOTLY_OPTS = { displayModeBar: false, responsive: true };
 
-        const ctx = canvas.getContext("2d");
-        const width = canvas.width;
-        const height = canvas.height;
-        const padding = 30;
-        const chartHeight = height - padding * 2;
-        const chartWidth = width - padding * 2;
-        const maxValue = Math.max(...points.map((item) => item.value), 1);
-        const barWidth = chartWidth / Math.max(points.length * 1.6, 1);
-        const gap = barWidth * 0.6;
-
-        ctx.clearRect(0, 0, width, height);
-        ctx.font = "12px Inter, system-ui, sans-serif";
-        ctx.fillStyle = "rgba(238, 245, 239, 0.76)";
-        ctx.textAlign = "center";
-
-        for (let i = 0; i <= 4; i += 1) {
-            const y = padding + (chartHeight / 4) * i;
-            ctx.beginPath();
-            ctx.moveTo(padding, y);
-            ctx.lineTo(width - padding, y);
-            ctx.strokeStyle = "rgba(255,255,255,0.06)";
-            ctx.stroke();
+        function initDashboardTabs() {
+            var tabs = document.querySelectorAll(".dashboard-tab");
+            var panes = document.querySelectorAll("[data-dashboard-pane]");
+            tabs.forEach(function (tab) {
+                tab.addEventListener("click", function () {
+                    var target = tab.getAttribute("data-tab-target");
+                    tabs.forEach(function (t) {
+                        t.classList.toggle("active", t === tab);
+                        t.setAttribute("aria-selected", t === tab ? "true" : "false");
+                    });
+                    panes.forEach(function (pane) {
+                        var match = pane.getAttribute("data-dashboard-pane") === target;
+                        pane.classList.toggle("active", match);
+                        pane.hidden = !match;
+                    });
+                    window.dispatchEvent(new Event("resize"));
+                });
+            });
         }
 
-        points.forEach((item, index) => {
-            const x = padding + index * (barWidth + gap) + gap / 2;
-            const barHeight = (item.value / maxValue) * (chartHeight - 18);
-            const y = height - padding - barHeight;
-            const gradient = ctx.createLinearGradient(0, y, 0, height - padding);
-            gradient.addColorStop(0, "rgba(30, 215, 96, 0.95)");
-            gradient.addColorStop(1, "rgba(30, 215, 96, 0.25)");
+        function plotlyLayout() {
+            return {
+                paper_bgcolor: "transparent",
+                plot_bgcolor: "rgba(0,0,0,0.2)",
+                font: { color: "rgba(238, 245, 239, 0.9)", family: "Inter, system-ui, sans-serif" },
+                margin: { t: 36, r: 56, b: 48, l: 56 },
+                xaxis: { gridcolor: "rgba(255,255,255,0.06)", zeroline: false },
+                yaxis: { gridcolor: "rgba(255,255,255,0.06)", zeroline: false },
+                showlegend: true,
+                legend: { orientation: "h", yanchor: "bottom", y: 1.02, x: 0 },
+            };
+        }
 
-            ctx.fillStyle = gradient;
-            ctx.fillRect(x, y, barWidth, barHeight);
+        function mountPie(el, analytics) {
+            var pie = analytics.pie;
+            if (!pie || !pie.labels || !pie.labels.length) return;
+            var data = [{
+                type: "pie",
+                labels: pie.labels,
+                values: pie.values,
+                hole: 0.45,
+                marker: { colors: ["rgba(30,215,96,0.85)", "rgba(96,165,250,0.85)", "rgba(251,191,36,0.85)", "rgba(244,114,182,0.85)", "rgba(167,139,250,0.85)", "rgba(45,212,191,0.85)"] },
+                textinfo: "label+percent",
+            }];
+            var layout = Object.assign({}, plotlyLayout(), { showlegend: false });
+            Plotly.newPlot(el, data, layout, PLOTLY_OPTS);
+        }
 
-            ctx.fillStyle = "rgba(238, 245, 239, 0.82)";
-            ctx.fillText(item.label, x + barWidth / 2, height - padding + 18);
-        });
+        function mountLine(el, analytics, windowDays) {
+            var line = analytics.line || {};
+            var dates = line.dates || [];
+            var usd = line.portfolio_usd || [];
+            var spyIdx = line.spy_indexed || [];
+            if (dates.length < 2 || usd.length < 2) return;
+
+            var n = Math.min(windowDays, dates.length);
+            var start = dates.length - n;
+            var dS = dates.slice(start);
+            var uS = usd.slice(start);
+            var spyS = spyIdx.slice(start);
+
+            var traces = [
+                {
+                    x: dS,
+                    y: uS,
+                    type: "scatter",
+                    mode: "lines",
+                    name: "Portfolio ($)",
+                    line: { color: "rgba(30,215,96,0.95)", width: 2 },
+                    yaxis: "y",
+                },
+            ];
+            if (spyS.length === dS.length) {
+                traces.push({
+                    x: dS,
+                    y: spyS,
+                    type: "scatter",
+                    mode: "lines",
+                    name: "SPY (indexed)",
+                    line: { color: "rgba(96,165,250,0.85)", width: 2, dash: "dash" },
+                    yaxis: "y2",
+                });
+            }
+
+            var layout = Object.assign({}, plotlyLayout(), {
+                yaxis: { title: "Portfolio value (USD)", gridcolor: "rgba(255,255,255,0.06)" },
+                yaxis2: {
+                    title: "SPY (indexed)",
+                    overlaying: "y",
+                    side: "right",
+                    showgrid: false,
+                },
+                shapes: [{
+                    type: "line",
+                    xref: "paper",
+                    yref: "y",
+                    x0: 0,
+                    x1: 1,
+                    y0: 1000000,
+                    y1: 1000000,
+                    line: { color: "rgba(255,255,255,0.25)", width: 1, dash: "dot" },
+                }],
+            });
+
+            Plotly.newPlot(el, traces, layout, PLOTLY_OPTS);
+        }
+
+        function mountFrontier(el, analytics) {
+            var f = analytics.frontier || {};
+            var pts = f.frontier_points || [];
+            var cur = f.current_point || { vol: 0, ret: 0 };
+            if (!pts.length) return;
+            var data = [
+                {
+                    x: pts.map(function (p) { return p.vol; }),
+                    y: pts.map(function (p) { return p.ret; }),
+                    type: "scatter",
+                    mode: "markers",
+                    name: "Simulated mix",
+                    marker: { size: 7, color: "rgba(96,165,250,0.55)" },
+                },
+                {
+                    x: [cur.vol],
+                    y: [cur.ret],
+                    type: "scatter",
+                    mode: "markers",
+                    name: "Your portfolio",
+                    marker: { size: 14, color: "rgba(30,215,96,0.95)", line: { color: "#fff", width: 1 } },
+                },
+            ];
+            var base = plotlyLayout();
+            var layout = Object.assign({}, base, {
+                xaxis: Object.assign({}, base.xaxis, { title: "Annualized volatility (%)" }),
+                yaxis: Object.assign({}, base.yaxis, { title: "Annualized mean return (%)" }),
+            });
+            Plotly.newPlot(el, data, layout, PLOTLY_OPTS);
+        }
+
+        function run() {
+            var jsonEl = document.getElementById("dashboardAnalyticsJson");
+            if (!jsonEl || typeof Plotly === "undefined") return;
+            var analytics;
+            try {
+                analytics = JSON.parse(jsonEl.textContent);
+            } catch (e) {
+                return;
+            }
+
+            initDashboardTabs();
+
+            var pieEl = document.querySelector('[data-dashboard-chart-mount="pie"]');
+            if (pieEl) mountPie(pieEl, analytics);
+
+            var lineHost = document.querySelector('[data-dashboard-chart-mount="line"]');
+            var defaultWin = parseInt(lineHost && lineHost.getAttribute("data-default-window"), 10) || 30;
+
+            function redrawLine(days) {
+                if (!lineHost) return;
+                var dates = (analytics.line && analytics.line.dates) || [];
+                if (dates.length < 2) return;
+                var toggle = lineHost.querySelector(".chart-window-toggle");
+                var inner = lineHost.querySelector(".plotly-line-inner");
+                if (!inner) {
+                    inner = document.createElement("div");
+                    inner.className = "plotly-line-inner";
+                    if (toggle) {
+                        lineHost.insertBefore(inner, toggle.nextSibling);
+                    } else {
+                        lineHost.appendChild(inner);
+                    }
+                }
+                mountLine(inner, analytics, days);
+            }
+
+            redrawLine(defaultWin);
+
+            if (lineHost) {
+                lineHost.querySelectorAll(".chart-window-btn").forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                        var w = parseInt(btn.getAttribute("data-window"), 10);
+                        lineHost.querySelectorAll(".chart-window-btn").forEach(function (b) {
+                            b.classList.toggle("active", b === btn);
+                        });
+                        redrawLine(w);
+                    });
+                });
+            }
+
+            var frontierEl = document.querySelector('[data-dashboard-chart-mount="frontier"]');
+            if (frontierEl) mountFrontier(frontierEl, analytics);
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", run);
+        } else {
+            run();
+        }
     })();
 </script>
 {% endblock %}

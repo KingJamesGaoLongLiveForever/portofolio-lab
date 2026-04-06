@@ -27,3 +27,10 @@ def create_user(db_path, username, email, password):
 
 def check_password(stored_hash, password):
     return bcrypt.checkpw(password.encode("utf-8"), stored_hash.encode("utf-8"))
+
+
+def set_user_password(db_path, user_id, new_password: str):
+    if not new_password or len(new_password) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    password_hash = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    portfolio_repository.update_user_password_hash(db_path, user_id, password_hash)

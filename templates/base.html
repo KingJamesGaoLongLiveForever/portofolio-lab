@@ -21,7 +21,11 @@
                     <a href="{{ url_for('dashboard') }}">Dashboard</a>
                     <a href="{{ url_for('holdings') }}">Holdings</a>
                     <a href="{{ url_for('transactions') }}">Transactions</a>
+                    <a href="{{ url_for('reports') }}">Reports</a>
                     <a href="{{ url_for('trade') }}">Trade</a>
+                    {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('admin_users') }}">Admin</a>
+                    {% endif %}
                 {% else %}
                     <a href="{{ url_for('home') }}#experience">Experience</a>
                     <a href="{{ url_for('home') }}#signals">Signals</a>

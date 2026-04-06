@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}PortfolioLab — Admin · Transactions{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+{% block content %}
+<section class="page-shell">
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Administration</div>
+            <h1>System transactions</h1>
+            <p>All buy and sell orders across every account, newest first.</p>
+        </div>
+        <div class="page-actions admin-subnav">
+            <a class="btn btn-secondary" href="{{ url_for('admin_users') }}">Users</a>
+            <a class="btn btn-secondary" href="{{ url_for('admin_analysis') }}">Cross-account analysis</a>
+        </div>
+    </div>
+
+    <article class="panel card" data-admin-system-transactions>
+        {% if transactions %}
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Date</th>
+                        <th>Side</th>
+                        <th>Asset</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.username }}</td>
+                        <td>{{ t.created_at|short_date }}</td>
+                        <td>
+                            <span class="metric-pill {{ 'side-badge-buy' if t.side == 'BUY' else 'side-badge-sell' }}">{{ t.side }}</span>
+                        </td>
+                        <td><span class="asset-symbol">{{ t.symbol }}</span></td>
+                        <td>{{ t.quantity|quantity }}</td>
+                        <td>{{ t.price|currency }}</td>
+                        <td>{{ t.total_amount|currency }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No transactions in the system yet.</p></div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

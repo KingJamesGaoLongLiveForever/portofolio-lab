@@ -1,0 +1,2 @@
+# Optional dev / CI extras (pytest runs existing unittest tests as-is)
+pytest>=8.0

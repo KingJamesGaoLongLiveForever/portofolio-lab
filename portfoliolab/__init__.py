@@ -6,6 +6,7 @@ from portfoliolab.auth.user import User
 from portfoliolab.common.filters import register_template_filters
 from portfoliolab.extensions import login_manager
 from portfoliolab.repositories import portfolio_repository
+from portfoliolab.routes.admin import register_admin_routes
 from portfoliolab.routes.main import register_main_routes
 
 
@@ -27,5 +28,6 @@ def create_app(config_class=Config):
     register_template_filters(app)
     register_auth_routes(app, db_path)
     register_main_routes(app, db_path)
+    register_admin_routes(app, db_path)
 
     return app

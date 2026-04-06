@@ -200,6 +200,125 @@
     }
 }
 
+.plotly-trade-chart {
+    min-height: 420px;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.snapshot-stats-extended {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.trade-security-banner {
+    margin-bottom: 16px;
+}
+
+.risk-metrics-card .section-title {
+    margin-bottom: 18px;
+}
+
+.metric-bar-row {
+    margin-bottom: 20px;
+}
+
+.metric-bar-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.metric-bar-value {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.metric-bar-track {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+}
+
+.metric-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+.metric-bar-sharpe {
+    background: linear-gradient(90deg, rgba(30, 215, 96, 0.35), var(--green));
+}
+
+.metric-bar-vol {
+    background: linear-gradient(90deg, rgba(96, 165, 250, 0.35), #60a5fa);
+}
+
+.metric-bar-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.capm-panel {
+    margin-top: 8px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.capm-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--green);
+    margin-bottom: 10px;
+}
+
+.capm-formula {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+}
+
+.capm-result {
+    margin-top: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.risk-gate-card .risk-gate-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+    color: var(--text);
+}
+
+.risk-gate-checkbox input {
+    margin-top: 3px;
+    accent-color: var(--green);
+}
+
+.trade-chart-fallback {
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 @media (max-width: 900px) {
     .hero-price-row {
         flex-direction: column;

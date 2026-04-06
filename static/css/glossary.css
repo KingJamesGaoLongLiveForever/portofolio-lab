@@ -1,0 +1,31 @@
+button.glossary-term {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-left: 4px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(30, 215, 96, 0.12);
+    color: rgba(238, 245, 239, 0.95);
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: help;
+    vertical-align: middle;
+}
+
+button.glossary-term:hover,
+button.glossary-term:focus-visible {
+    border-color: rgba(30, 215, 96, 0.55);
+    background: rgba(30, 215, 96, 0.22);
+    outline: none;
+}
+
+.snapshot-stat .glossary-term,
+.metric-bar-label .glossary-term,
+.capm-title .glossary-term {
+    flex-shrink: 0;
+}

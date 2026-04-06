@@ -1,3 +1,5 @@
+from datetime import date
+
 from portfoliolab.repositories.db import connect, ensure_parent_directory, rows_to_dicts
 
 
@@ -139,8 +141,27 @@ def init_db(db_path):
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS stock_prices (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            symbol         TEXT    NOT NULL,
+            trade_date     TEXT    NOT NULL,
+            open           REAL    NOT NULL,
+            high           REAL    NOT NULL,
+            low            REAL    NOT NULL,
+            close          REAL    NOT NULL,
+            volume         REAL    NOT NULL DEFAULT 0,
+            updated_at     TEXT    DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(symbol, trade_date)
+        )
+        """
+    )
     conn.execute("CREATE INDEX IF NOT EXISTS idx_holdings_user_id ON holdings(user_id)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_transactions_user_id ON transactions(user_id)")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_stock_prices_symbol_date ON stock_prices(symbol, trade_date)"
+    )
     conn.commit()
     conn.close()
 
@@ -203,7 +224,7 @@ def get_user_holdings(db_path, user_id):
     return rows_to_dicts(rows)
 
 
-def get_user_transactions(db_path, user_id, limit=None, search="", side="ALL"):
+def get_user_transactions(db_path, user_id, limit=None, search="", side="ALL", order="DESC"):
     conn = connect(db_path)
     clauses = ["user_id = ?"]
     params = [user_id]
@@ -217,6 +238,7 @@ def get_user_transactions(db_path, user_id, limit=None, search="", side="ALL"):
         clauses.append("side = ?")
         params.append(side)
 
+    order_sql = "ASC" if str(order).upper() == "ASC" else "DESC"
     query = f"""
         SELECT
             id,
@@ -230,7 +252,7 @@ def get_user_transactions(db_path, user_id, limit=None, search="", side="ALL"):
             created_at
         FROM transactions
         WHERE {" AND ".join(clauses)}
-        ORDER BY datetime(created_at) DESC, id DESC
+        ORDER BY datetime(created_at) {order_sql}, id {order_sql}
     """
     if limit is not None:
         query += " LIMIT ?"
@@ -251,6 +273,55 @@ def get_holding_by_symbol(db_path, user_id, symbol):
     return dict(row) if row else None
 
 
+def get_stock_prices_in_range(db_path, symbol, start_date, end_date):
+    """Return cached OHLCV rows for symbol between start_date and end_date (inclusive), ISO dates."""
+    start_key = start_date.isoformat() if isinstance(start_date, date) else str(start_date)[:10]
+    end_key = end_date.isoformat() if isinstance(end_date, date) else str(end_date)[:10]
+    conn = connect(db_path)
+    rows = conn.execute(
+        """
+        SELECT trade_date, open, high, low, close, volume
+        FROM stock_prices
+        WHERE symbol = ? AND trade_date >= ? AND trade_date <= ?
+        ORDER BY trade_date ASC
+        """,
+        (symbol.upper(), start_key, end_key),
+    ).fetchall()
+    conn.close()
+    return rows_to_dicts(rows)
+
+
+def upsert_stock_bars(db_path, symbol, bars):
+    """Insert or replace daily bars. Each bar: trade_date (ISO str), open, high, low, close, volume."""
+    sym = symbol.upper()
+    conn = connect(db_path)
+    for bar in bars:
+        conn.execute(
+            """
+            INSERT INTO stock_prices (symbol, trade_date, open, high, low, close, volume)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(symbol, trade_date) DO UPDATE SET
+                open = excluded.open,
+                high = excluded.high,
+                low = excluded.low,
+                close = excluded.close,
+                volume = excluded.volume,
+                updated_at = CURRENT_TIMESTAMP
+            """,
+            (
+                sym,
+                bar["trade_date"],
+                float(bar["open"]),
+                float(bar["high"]),
+                float(bar["low"]),
+                float(bar["close"]),
+                float(bar.get("volume", 0)),
+            ),
+        )
+    conn.commit()
+    conn.close()
+
+
 def create_trade(db_path, user_id, symbol, asset_type, side, quantity, price, current_price=None):
     conn = connect(db_path)
     normalized_symbol = symbol.upper()
@@ -267,4 +338,126 @@ def create_trade(db_path, user_id, symbol, asset_type, side, quantity, price, cu
     )
     conn.commit()
     conn.close()
+
+
+def set_user_role(db_path, user_id, role):
+    conn = connect(db_path)
+    conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, user_id))
+    conn.commit()
+    conn.close()
+
+
+def get_all_holdings_with_username(db_path):
+    """All open holdings joined to usernames (admin reports)."""
+    conn = connect(db_path)
+    rows = conn.execute(
+        """
+        SELECT
+            u.username,
+            h.symbol,
+            h.quantity,
+            h.current_price,
+            (h.quantity * h.current_price) AS market_value
+        FROM holdings h
+        JOIN users u ON u.id = h.user_id
+        ORDER BY u.username ASC, h.symbol ASC
+        """
+    ).fetchall()
+    conn.close()
+    return rows_to_dicts(rows)
+
+
+def list_users_for_admin(db_path):
+    conn = connect(db_path)
+    rows = conn.execute(
+        """
+        SELECT id, username, email, created_at, is_active, role
+        FROM users
+        ORDER BY username ASC
+        """
+    ).fetchall()
+    conn.close()
+    return rows_to_dicts(rows)
+
+
+def set_user_is_active(db_path, user_id, active: bool):
+    conn = connect(db_path)
+    conn.execute(
+        "UPDATE users SET is_active = ? WHERE id = ?",
+        (1 if active else 0, user_id),
+    )
+    conn.commit()
+    conn.close()
+
+
+def update_user_password_hash(db_path, user_id, password_hash: str):
+    conn = connect(db_path)
+    conn.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (password_hash, user_id),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_all_transactions_with_username(db_path):
+    conn = connect(db_path)
+    rows = conn.execute(
+        """
+        SELECT
+            t.id,
+            t.user_id,
+            u.username,
+            t.symbol,
+            t.asset_type,
+            t.side,
+            t.quantity,
+            t.price,
+            t.total_amount,
+            t.current_price,
+            t.created_at
+        FROM transactions t
+        JOIN users u ON u.id = t.user_id
+        ORDER BY datetime(t.created_at) DESC, t.id DESC
+        """
+    ).fetchall()
+    conn.close()
+    return rows_to_dicts(rows)
+
+
+def get_top_holdings_by_symbol_system_wide(db_path, limit: int = 10):
+    conn = connect(db_path)
+    rows = conn.execute(
+        """
+        SELECT symbol, SUM(quantity) AS total_quantity
+        FROM holdings
+        GROUP BY symbol
+        ORDER BY total_quantity DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    conn.close()
+    return rows_to_dicts(rows)
+
+
+def get_trade_volume_by_calendar_date(db_path, report_date: date):
+    """Per symbol: total buy and sell share counts on calendar day ``report_date`` (SQLite date match)."""
+    ds = report_date.isoformat()
+    conn = connect(db_path)
+    rows = conn.execute(
+        """
+        SELECT
+            symbol,
+            SUM(CASE WHEN side = 'BUY' THEN quantity ELSE 0 END) AS buy_qty,
+            SUM(CASE WHEN side = 'SELL' THEN quantity ELSE 0 END) AS sell_qty
+        FROM transactions
+        WHERE date(created_at) = date(?)
+        GROUP BY symbol
+        ORDER BY symbol ASC
+        """,
+        (ds,),
+    ).fetchall()
+    conn.close()
+    return rows_to_dicts(rows)
 
