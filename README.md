@@ -14,6 +14,8 @@ python run.py
 
 Open **http://127.0.0.1:5000/** (default Flask dev server). The app creates the SQLite file and tables on startup (see `DATABASE_PATH` in `.env` / `config.py`).
 
+**Production (Duke VCM / gunicorn + systemd):** see **`deploy/VCM.md`**. NetID **cg402** example: `deploy/portfoliolab.service.cg402.example` (port **5000**, matches the course Linux Survival Guide). Generic template: `deploy/portfoliolab.service.example`. WSGI entry: `wsgi:application`.
+
 **Entry points:** `run.py` imports `create_app` from `app.py`, which re-exports **`portfoliolab.create_app`**. Templates live under `templates/`; routes in `portfoliolab/routes/` and `portfoliolab/auth/`.
 
 ## Configuration (`.env`)

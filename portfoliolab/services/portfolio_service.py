@@ -1,4 +1,5 @@
 from portfoliolab.repositories import portfolio_repository
+from portfoliolab.services import market_data_service
 
 
 SUPPORTED_ASSET_TYPES = {"STOCK": "Stock", "ETF": "ETF", "CRYPTO": "Crypto"}
@@ -66,7 +67,25 @@ def get_transactions(db_path, user_id, search="", side="ALL"):
     )
 
 
-def create_trade(db_path, user_id, symbol, asset_type, side, quantity, price):
+def resolve_paper_execution_price(db_path, symbol, *, quote_api_key: str = "") -> float:
+    """
+    Server-side execution reference for simulated orders: latest cached daily close, else
+    live quote path (Yahoo → Alpha Vantage → deterministic fallback in ``market_data_service``).
+    """
+    normalized_symbol = (symbol or "").strip().upper()
+    if not normalized_symbol:
+        raise ValueError("Symbol is required")
+    cached = portfolio_repository.get_latest_stock_close(db_path, normalized_symbol)
+    if cached is not None:
+        return float(cached)
+    snap = market_data_service.get_security_snapshot(normalized_symbol, quote_api_key, span="1M")
+    px = float(snap.get("price") or 0)
+    if px <= 0:
+        raise ValueError("Unable to resolve execution price for this symbol")
+    return px
+
+
+def create_trade(db_path, user_id, symbol, asset_type, side, quantity, *, quote_api_key: str = ""):
     normalized_symbol = (symbol or "").strip().upper()
     normalized_side = (side or "").strip().upper()
     normalized_asset_type = SUPPORTED_ASSET_TYPES.get((asset_type or "").strip().upper(), "Stock")
@@ -77,13 +96,12 @@ def create_trade(db_path, user_id, symbol, asset_type, side, quantity, price):
         raise ValueError("Symbol is required")
     if quantity <= 0:
         raise ValueError("Quantity must be greater than zero")
-    if price <= 0:
-        raise ValueError("Price must be greater than zero")
 
     user = portfolio_repository.get_user_by_id(db_path, user_id)
     if not user:
         raise ValueError("User account could not be found")
 
+    price = resolve_paper_execution_price(db_path, normalized_symbol, quote_api_key=quote_api_key)
     total_amount = quantity * price
     if normalized_side == "BUY":
         if user["cash_balance"] < total_amount:

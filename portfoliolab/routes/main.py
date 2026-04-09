@@ -133,7 +133,7 @@ def register_main_routes(app, db_path):
 
         try:
             quantity = float(request.form.get("quantity") or 0)
-            price = float(request.form.get("price") or 0)
+            api_key = app.config.get("ALPHAVANTAGE_API_KEY", "") or ""
             portfolio_service.create_trade(
                 db_path=db_path,
                 user_id=current_user.id,
@@ -141,7 +141,7 @@ def register_main_routes(app, db_path):
                 asset_type=asset_type,
                 side=side,
                 quantity=quantity,
-                price=price,
+                quote_api_key=api_key,
             )
         except ValueError as exc:
             return jsonify(error=str(exc)), 400

@@ -12,6 +12,7 @@ Contracts and failure modes that are easy to violate when extending the app.
 
 - **`trade_context_service.build_security_snapshot`** is the **single** assembly point for `/trade` (GET) and `/api/quote`. Add fields there (or in helpers it owns). Tests may pass **`ohlc_fetcher=`**.
 - **`POST /trade`** requires **`risk_ack`** in `1|on|true|yes` — this is **only** “client sent the field,” not audit-grade attestation.
+- **Execution price:** `portfolio_service.create_trade` resolves price on the server (**latest cached daily close** in `stock_prices`, else **`market_data_service.get_security_snapshot`**). The browser-submitted `price` field is **not** trusted for fills.
 
 ## Database
 
@@ -61,7 +62,7 @@ Contracts and failure modes that are easy to violate when extending the app.
 
 - **Nav:** **`Admin`** link in **`base.html`** only when **`current_user.role == 'admin'`** (points to **`admin_users`**).
 
-- **Cross-account metrics:** **`admin_service.build_system_analysis_snapshot`** — transaction count, sum of **`|total_amount|`** across all rows, and **`get_top_holdings_by_symbol_system_wide`**. Not a formal “system Sharpe”; extend there if the rubric requires it.
+- **Cross-account metrics:** **`admin_service.build_system_analysis_snapshot`** — transaction count, sum of **`|total_amount|`** across all rows, **`get_top_holdings_by_symbol_system_wide`**, and **`system_wide_sharpe`**: value-weighted average of per-user dashboard **portfolio Sharpe** (users with insufficient line history are skipped).
 
 ## Rubric / PDF vs this repo (intentional gaps)
 
@@ -69,7 +70,7 @@ Contracts and failure modes that are easy to violate when extending the app.
 
 - **CSRF:** **`POST /trade`**, admin user actions, and similar flows **do not** use CSRF tokens (no Flask-WTF wiring). Relying on **same-origin** browser policy and session cookies is a known limitation; treat as acceptable for the class scope unless deployment requirements change.
 
-- **System-wide Sharpe (admin):** The dev-plan bullet “system-wide Sharpe” is **not** implemented as a separate metric; see **Cross-account metrics** above. Add a computed field in **`admin_service`** if you need it for points.
+- **System-wide Sharpe (admin):** Implemented as **`system_wide_sharpe`** in **`admin_service.build_system_analysis_snapshot`** (see **Cross-account metrics**). It is a **value-weighted blend of user-level portfolio Sharpes**, not a single replayed “system portfolio” time series.
 
 ## Glossary (Step 6)
 

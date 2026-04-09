@@ -273,6 +273,26 @@ def get_holding_by_symbol(db_path, user_id, symbol):
     return dict(row) if row else None
 
 
+def get_latest_stock_close(db_path, symbol):
+    """Most recent daily close in ``stock_prices`` for symbol, or None if unknown."""
+    conn = connect(db_path)
+    row = conn.execute(
+        """
+        SELECT close
+        FROM stock_prices
+        WHERE symbol = ?
+        ORDER BY trade_date DESC
+        LIMIT 1
+        """,
+        (symbol.upper(),),
+    ).fetchone()
+    conn.close()
+    if row is None or row[0] is None:
+        return None
+    c = float(row[0])
+    return c if c > 0 else None
+
+
 def get_stock_prices_in_range(db_path, symbol, start_date, end_date):
     """Return cached OHLCV rows for symbol between start_date and end_date (inclusive), ISO dates."""
     start_key = start_date.isoformat() if isinstance(start_date, date) else str(start_date)[:10]

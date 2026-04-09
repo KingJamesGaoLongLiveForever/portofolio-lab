@@ -26,6 +26,10 @@
             <span>Total notional volume</span>
             <strong data-admin-metric="total_notional_volume" data-admin-total-notional="{{ '%.2f'|format(analysis.total_notional_volume) }}">{{ analysis.total_notional_volume|currency }}</strong>
         </div>
+        <div class="summary-card card">
+            <span>System-wide Sharpe (value-weighted)</span>
+            <strong data-admin-metric="system_wide_sharpe">{% if analysis.system_wide_sharpe is not none %}{{ analysis.system_wide_sharpe }}{% else %}—{% endif %}</strong>
+        </div>
     </div>
 
     <article class="panel card">

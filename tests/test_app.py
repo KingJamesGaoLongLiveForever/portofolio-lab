@@ -454,6 +454,30 @@ class PortfolioLabAppTests(unittest.TestCase):
         self.assertIn("data-admin-analysis-panel", html)
         self.assertIn('data-admin-metric="transaction_count"', html)
         self.assertIn("data-admin-total-notional", html)
+        self.assertIn('data-admin-metric="system_wide_sharpe"', html)
+
+    def test_trade_post_ignores_client_price_uses_server_reference(self):
+        self.register_and_login()
+        response = self.client.post(
+            "/trade",
+            data={
+                "symbol": "QQQ",
+                "asset_type": "ETF",
+                "side": "BUY",
+                "quantity": "1",
+                "price": "1.00",
+                "risk_ack": "1",
+            },
+        )
+        self.assertEqual(response.status_code, 201)
+        txs = portfolio_repository.get_user_transactions(
+            self.db_path,
+            portfolio_repository.get_user_by_email(self.db_path, "mvp@example.com")["id"],
+            limit=5,
+        )
+        self.assertTrue(txs)
+        self.assertEqual(txs[0]["symbol"], "QQQ")
+        self.assertGreater(float(txs[0]["price"]), 100.0)
 
 
 if __name__ == "__main__":
