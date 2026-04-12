@@ -7,6 +7,7 @@ from portfoliolab.services import portfolio_analytics_service
 from portfoliolab.services import portfolio_service
 from portfoliolab.services import reports_service
 from portfoliolab.services import trade_context_service
+from portfoliolab.security_logging import emit_security_event, sanitize_free_text
 
 
 def _normalized_side(value):
@@ -29,7 +30,19 @@ def register_main_routes(app, db_path):
     @app.route("/logout")
     @login_required
     def logout():
+        uid = int(current_user.id)
         logout_user()
+        emit_security_event(
+            event_type="auth.logout.success",
+            severity="info",
+            component="auth.logout",
+            action="logout",
+            result="success",
+            description="Session ended",
+            reason_code="ok",
+            user_id=uid,
+            http_status=302,
+        )
         flash("You have been logged out.", "success")
         return redirect(url_for("home"))
 
@@ -66,6 +79,18 @@ def register_main_routes(app, db_path):
     @login_required
     def reports_export_csv():
         body = reports_service.build_user_csv(db_path, current_user.id)
+        emit_security_event(
+            event_type="reports.export.success",
+            severity="info",
+            component="reports.export",
+            action="export_csv",
+            result="success",
+            description="User exported holdings CSV",
+            reason_code="ok",
+            user_id=int(current_user.id),
+            object_ref="reports:csv",
+            http_status=200,
+        )
         return Response(
             body,
             mimetype="text/csv; charset=utf-8",
@@ -120,6 +145,17 @@ def register_main_routes(app, db_path):
             )
 
         if not _risk_ack_confirmed(request.form):
+            emit_security_event(
+                event_type="trade.submit.validation_fail",
+                severity="warning",
+                component="trade.execute",
+                action="trade",
+                result="fail",
+                description="Trade rejected missing risk acknowledgement",
+                reason_code="risk_ack_required",
+                user_id=int(current_user.id),
+                http_status=400,
+            )
             return (
                 jsonify(
                     error="Confirm that you have reviewed the risk metrics before trading.",
@@ -144,8 +180,34 @@ def register_main_routes(app, db_path):
                 quote_api_key=api_key,
             )
         except ValueError as exc:
+            emit_security_event(
+                event_type="trade.submit.fail",
+                severity="warning",
+                component="trade.execute",
+                action="trade",
+                result="fail",
+                description="Trade validation or business rule failure",
+                reason=sanitize_free_text(str(exc), 200),
+                reason_code="business_rule",
+                user_id=int(current_user.id),
+                object_ref=f"symbol:{(symbol or '').strip().upper() or 'UNKNOWN'}",
+                http_status=400,
+            )
             return jsonify(error=str(exc)), 400
 
+        sym = (symbol or "").strip().upper() or "UNKNOWN"
+        emit_security_event(
+            event_type="trade.submit.success",
+            severity="info",
+            component="trade.execute",
+            action="trade",
+            result="success",
+            description="Simulated trade recorded",
+            reason_code="created",
+            user_id=int(current_user.id),
+            object_ref=f"symbol:{sym}",
+            http_status=201,
+        )
         return jsonify(message="Trade submitted successfully"), 201
 
     @app.route("/api/quote")
@@ -162,6 +224,19 @@ def register_main_routes(app, db_path):
             )
             news_items = market_data_service.get_security_news(symbol=symbol, api_key=api_key)
         except SecurityNotFoundError as exc:
+            emit_security_event(
+                event_type="market.quote.not_found",
+                severity="info",
+                component="api.quote",
+                action="quote",
+                result="fail",
+                description="Requested symbol not found",
+                reason=sanitize_free_text(str(exc), 200),
+                reason_code="symbol_not_found",
+                user_id=int(current_user.id),
+                object_ref=f"symbol:{(symbol or '').strip().upper() or 'UNKNOWN'}",
+                http_status=400,
+            )
             return jsonify(error=str(exc)), 400
 
         return jsonify({**snapshot, "news": news_items})

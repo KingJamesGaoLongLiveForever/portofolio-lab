@@ -1,18 +1,32 @@
 # PortfolioLab — Security event logging design
 
-This document follows the OWASP **Logging Cheat Sheet** (Application Logging). It covers only the three sections required for the assignment: **Where to record event data**, **Which events to log**, and **Event attributes** (including the cheat sheet’s **Data to exclude** guidance, which appears immediately after Event attributes in the source document).
+This document follows the OWASP [**Logging Cheat Sheet**](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (application logging) and aligns with [**C9: Implement Security Logging and Monitoring**](https://top10proactive.owasp.org/the-top-10/c9-security-logging-and-monitoring/) (OWASP Top 10 Proactive Controls). It covers the assignment sections **Where to record event data**, **Which events to log**, and **Event attributes**, including **Data to exclude** (the subsection that follows Event attributes in the cheat sheet).
 
-**Scope of this deliverable:** This file records **design decisions only**. No logging framework or call sites were added to the application codebase as part of producing this document. Where the design says **Implement**, it means **we intend to implement this when logging code is added**, using the mappings below.
+**Implemented in this repository:** Structured security events are emitted as **JSON Lines** via stdlib `logging` (logger `portfoliolab.security`). See **§0** for file pointers. **Implement** in the tables below means shipped unless the row explicitly says **Partially implement** or **Not implementing**.
 
-**Design summary (when implemented):**
+**Design summary (as implemented):**
 
-- **Sinks:** Primary stream of security events as **JSON Lines** to **stderr** (so process managers such as `gunicorn` and **journald** on the VCM can capture them without extra files). Optional append-only **file** sink if `SECURITY_LOG_PATH` (or equivalent) is set in configuration—file under a non–web-accessible path such as `logs/security.log`, with `logs/` gitignored.
-- **Correlation:** Each HTTP request receives a **`request_id`** (interaction identifier) in Flask `g`, set in `before_request`, and attached to every security line.
-- **Privacy:** Never log passwords, session tokens, full session IDs, API keys, payment card data, or full request bodies. Prefer numeric **user id** over email/username in security lines; truncate **User-Agent**.
-- **Log injection:** Sanitize free-text fields (e.g. replace newlines) before writing.
-- **Failure behavior:** Logging must not break request handling (use stdlib `logging` or guarded emit).
+- **Sinks:** Default **stderr** (`StreamHandler`) so `gunicorn`, **journald**, or containers can aggregate logs without extra files. Optional append-only **file** when `SECURITY_LOG_PATH` is set (see `config.py`); use a non–web-accessible path (e.g. `logs/security.log`); `logs/` is gitignored.
+- **Correlation:** `before_request` assigns **`g.request_id`** (16 hex chars); every emitted line includes it when a request context exists.
+- **Privacy:** Passwords, session secrets, and new passwords are never logged. Prefer numeric **`user_id`** over email/username; **User-Agent** truncated; free text passed through **`sanitize_free_text`**.
+- **Failure behavior:** `emit_security_event` wraps work in `try`/`except` so logging cannot break request handling.
 
-Legend: **Implement** = planned for PortfolioLab when code ships. **Not implementing** = out of scope or deferred with rationale.
+Legend: **Implement** = done in code (see §0). **Partially implement** = subset done or ops-only. **Not implementing** = out of scope with rationale.
+
+---
+
+## 0. Implementation map (code)
+
+| Concern | Location |
+|--------|----------|
+| `emit_security_event`, sanitization, stderr/file handlers, `request_id`, HTTP **403** logging | [`portfoliolab/security_logging.py`](../portfoliolab/security_logging.py) — `init_security_logging`, `emit_security_event` |
+| Registration in the app factory | [`portfoliolab/__init__.py`](../portfoliolab/__init__.py) — `init_security_logging(app)` inside `create_app` |
+| `SECURITY_LOG_PATH`, `APP_VERSION` | [`config.py`](../config.py) |
+| Auth, trade, report, quote emissions | [`portfoliolab/auth/routes.py`](../portfoliolab/auth/routes.py), [`portfoliolab/routes/main.py`](../portfoliolab/routes/main.py) |
+| Admin emissions | [`portfoliolab/routes/admin.py`](../portfoliolab/routes/admin.py) |
+| Regression tests | [`tests/test_security_logging.py`](../tests/test_security_logging.py) |
+
+**`event_type` values currently emitted:** `auth.register.validation_fail`, `auth.register.duplicate_email`, `auth.register.duplicate_username`, `auth.register.success`, `auth.login.validation_fail`, `auth.login.fail`, `auth.login.success`, `auth.logout.success`, `trade.submit.validation_fail`, `trade.submit.fail`, `trade.submit.success`, `market.quote.not_found`, `reports.export.success`, `admin.user.set_active.validation_fail`, `admin.user.set_active.blocked`, `admin.user.set_active.success`, `admin.user.reset_password.validation_fail`, `admin.user.reset_password.fail`, `admin.user.reset_password.success`, `authz.access_denied`.
 
 ---
 
@@ -92,7 +106,7 @@ Each record should support monitoring and analysis. PortfolioLab will use a **si
 
 | Attribute (cheat sheet) | Decision | PortfolioLab field / notes |
 |-------------------------|----------|----------------------------|
-| **Application identifier** (name and version) | **Implement** | `app` = `PortfolioLab`; optional `app_version` from env or constant when code added. |
+| **Application identifier** (name and version) | **Implement** | `app` = `PortfolioLab`; `app_version` from config `APP_VERSION` (default `1.0`, overridable via env). |
 | **Application address** (host, IP, port) | **Partially implement** | Optional `host` from `request.host` if available; may omit behind reverse proxy without `X-Forwarded-*` trust config. |
 | **Service** (name and protocol) | **Partially implement** | `service` = `flask` or implicit via `app` field. |
 | **Geolocation** | **Not implementing** | No GeoIP dependency; would add latency and privacy review. |
@@ -123,8 +137,8 @@ Each record should support monitoring and analysis. PortfolioLab will use a **si
 | **Action** | **Implement** | `action` — e.g. `login`, `register`, `trade`, `admin_set_active`. |
 | **Object** | **Implement** | `object` — e.g. `user:123`, `symbol:AAPL` (no PII). |
 | **Result status** | **Implement** | `result` — `success` / `fail`. |
-| **Reason** | **Implement** | `reason` — sanitized short string; no stack traces in primary stream. |
-| **HTTP status code** | **Partially implement** | `http_status` when response is JSON/API-like; optional for redirects. |
+| **Reason** | **Implement** | `reason_code` on every line for machine parsing; optional `reason` — sanitized short string (e.g. trade/quote errors) — no stack traces in this stream. |
+| **HTTP status code** | **Implement** | `http_status` set on every emitted event at the call site (including redirects where we log). |
 | **Request headers / User-Agent** | **Partially implement** | `user_agent` truncated (e.g. 120 chars). **Not** logging full headers. |
 | **User type classification** | **Not implementing** | No bot/pen-tester taxonomy in app. |
 | **Analytical confidence** | **Not implementing** | Overkill for course scope. |
@@ -153,6 +167,6 @@ Each record should support monitoring and analysis. PortfolioLab will use a **si
 
 ## References
 
-- OWASP Cheat Sheet Series: **Logging**
-- OWASP **Log Injection** (mitigate in implementation)
-- OWASP Proactive Control **C9: Security Logging and Monitoring** (legacy/2024 versions)
+- OWASP Cheat Sheet Series: [**Logging Cheat Sheet**](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+- OWASP Top 10 Proactive Controls: [**C9: Implement Security Logging and Monitoring**](https://top10proactive.owasp.org/the-top-10/c9-security-logging-and-monitoring/)
+- Related: OWASP guidance on [**Log Injection**](https://cheatsheetseries.owasp.org/cheatsheets/Log_Injection_Cheat_Sheet.html) (mitigated via `sanitize_free_text` and avoiding secrets in payloads)
