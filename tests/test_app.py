@@ -9,6 +9,32 @@ from app import create_app
 from config import Config
 from portfoliolab.exceptions import SecurityNotFoundError
 from portfoliolab.repositories import portfolio_repository
+from portfoliolab.services.price_cache_service import _weekdays_inclusive
+
+
+def _stub_fetch_daily_ohlc_for_tests(symbol, start_date, end_date):
+    """
+    Deterministic OHLC for CI and local runs without Yahoo/yfinance.
+
+    GitLab runners often cannot reach external market APIs; the app tests only
+    need populated bars in SQLite, not live quotes.
+    """
+    sym = (symbol or "").strip().upper()
+    base = 120.0 + (sum(ord(c) for c in sym) % 80)
+    out = []
+    for d in _weekdays_inclusive(start_date, end_date):
+        c = base
+        out.append(
+            {
+                "trade_date": d,
+                "open": c - 1.0,
+                "high": c + 1.0,
+                "low": c - 2.0,
+                "close": c,
+                "volume": 1_000_000.0,
+            }
+        )
+    return out
 
 
 class TestConfig(Config):
@@ -28,6 +54,13 @@ class PortfolioLabAppTests(unittest.TestCase):
 
         self.app = create_app(RuntimeConfig)
         self.client = self.app.test_client()
+
+        patcher = patch(
+            "portfoliolab.services.trade_context_service.fetch_daily_ohlc_yfinance",
+            side_effect=_stub_fetch_daily_ohlc_for_tests,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         if os.path.exists(self.db_path):
