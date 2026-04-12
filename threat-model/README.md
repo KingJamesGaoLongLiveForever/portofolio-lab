@@ -13,6 +13,8 @@ This directory contains our threat model for the `big-bucks` / **PortfolioLab** 
 
 **References:** [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html) · [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/) · [Threat Model Examples](https://github.com/TalEliyahu/Threat_Model_Examples)
 
+Our application is a Flask-based paper-trading platform where users can sign up, log in, view their portfolio dashboard, review holdings and transaction history, and place simulated trades while looking at market data and news.
+
 ---
 
 ## 1. What Are We Working On?
