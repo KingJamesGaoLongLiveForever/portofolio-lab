@@ -12,6 +12,23 @@ from portfoliolab.repositories import portfolio_repository
 from portfoliolab.services.price_cache_service import _weekdays_inclusive
 
 
+def _stub_get_security_news(*_args, **_kwargs):
+    """Avoid RSS / Yahoo news calls in CI (timeouts or blocked egress)."""
+    from portfoliolab.services import market_data_service as mds
+
+    return [
+        mds._shape_news_item(
+            {
+                "title": "CI stub headline",
+                "summary": "Stub article for automated tests.",
+                "source": "test",
+                "url": "https://example.com/ci-news",
+                "time_published": "",
+            }
+        )
+    ]
+
+
 def _stub_fetch_daily_ohlc_for_tests(symbol, start_date, end_date):
     """
     Deterministic OHLC for CI and local runs without Yahoo/yfinance.
@@ -55,12 +72,34 @@ class PortfolioLabAppTests(unittest.TestCase):
         self.app = create_app(RuntimeConfig)
         self.client = self.app.test_client()
 
-        patcher = patch(
-            "portfoliolab.services.trade_context_service.fetch_daily_ohlc_yfinance",
-            side_effect=_stub_fetch_daily_ohlc_for_tests,
-        )
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        patchers = [
+            patch(
+                "portfoliolab.services.trade_context_service.fetch_daily_ohlc_yfinance",
+                side_effect=_stub_fetch_daily_ohlc_for_tests,
+            ),
+            patch(
+                "portfoliolab.services.trade_context_service.load_yfinance_meta",
+                return_value={
+                    "name": "StubCo",
+                    "beta": 1.0,
+                    "market_cap": None,
+                    "week_52_high": None,
+                    "week_52_low": None,
+                    "asset_type_label": "Stock",
+                },
+            ),
+            patch(
+                "portfoliolab.services.market_data_service._yahoo_snapshot",
+                side_effect=ValueError("CI: skip live Yahoo quote"),
+            ),
+            patch(
+                "portfoliolab.services.market_data_service.get_security_news",
+                side_effect=_stub_get_security_news,
+            ),
+        ]
+        for p in patchers:
+            p.start()
+            self.addCleanup(p.stop)
 
     def tearDown(self):
         if os.path.exists(self.db_path):
