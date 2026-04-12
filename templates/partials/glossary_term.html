@@ -1,0 +1,4 @@
+{# Reusable glossary control: plain-English definition on hover/focus (title + optional CSS tooltip). #}
+{% macro glossary_term(term, definition) %}
+<button type="button" class="glossary-term" data-glossary="{{ term }}" title="{{ definition }}" aria-label="What is {{ term }}?">?</button>
+{% endmacro %}

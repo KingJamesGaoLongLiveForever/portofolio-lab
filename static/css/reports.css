@@ -1,0 +1,13 @@
+.reports-user-panel {
+    margin-bottom: 24px;
+}
+
+.reports-total-row td {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 14px;
+}
+
+.reports-admin-stack {
+    display: grid;
+    gap: 22px;
+}

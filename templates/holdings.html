@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}PortfolioLab — Holdings{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/holdings.css') }}">
+{% endblock %}
+{% block content %}
+<section class="page-shell">
+    <div class="page-head holdings-headline">
+        <div>
+            <div class="eyebrow">Holdings overview</div>
+            <h1>Current holdings</h1>
+            <p>Inspect each open position, its cost basis, latest marked price, and unrealized profit or loss in one place.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+            <a class="btn btn-secondary" href="{{ url_for('trade') }}">New trade</a>
+            <a class="btn btn-primary" href="{{ url_for('transactions') }}">View transactions</a>
+        </div>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card card">
+            <span>Open positions</span>
+            <strong>{{ holdings_summary.positions_count }}</strong>
+        </div>
+        <div class="summary-card card">
+            <span>Total market value</span>
+            <strong>{{ holdings_summary.market_value|currency }}</strong>
+        </div>
+        <div class="summary-card card">
+            <span>Total cost basis</span>
+            <strong>{{ holdings_summary.cost_basis|currency }}</strong>
+        </div>
+        <div class="summary-card card">
+            <span>Unrealized P&amp;L</span>
+            <strong class="{{ 'text-positive' if holdings_summary.total_pnl > 0 else 'text-negative' if holdings_summary.total_pnl < 0 else 'text-muted' }}">
+                {{ holdings_summary.total_pnl|signed_currency }}
+            </strong>
+        </div>
+    </div>
+
+    <article class="panel card">
+        {% if holdings_summary.holdings %}
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Asset</th>
+                            <th>Quantity</th>
+                            <th>Average cost</th>
+                            <th>Current price</th>
+                            <th>Change %</th>
+                            <th>Market value</th>
+                            <th>Unrealized P&amp;L</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for holding in holdings_summary.holdings %}
+                        <tr>
+                            <td>
+                                <span class="holding-symbol">{{ holding.symbol }}</span>
+                                <span class="holding-type">{{ holding.asset_type }}</span>
+                            </td>
+                            <td>{{ holding.quantity|quantity }}</td>
+                            <td>{{ holding.avg_cost|currency }}</td>
+                            <td>{{ holding.current_price|currency }}</td>
+                            <td class="{{ 'text-positive' if holding.change_pct > 0 else 'text-negative' if holding.change_pct < 0 else 'text-muted' }}">
+                                {{ '%+.2f%%'|format(holding.change_pct) }}
+                            </td>
+                            <td>{{ holding.market_value|currency }}</td>
+                            <td class="{{ 'text-positive' if holding.unrealized_pnl > 0 else 'text-negative' if holding.unrealized_pnl < 0 else 'text-muted' }}">
+                                {{ holding.unrealized_pnl|signed_currency }}
+                            </td>
+                            <td>
+                                <div class="page-actions">
+                                    <a class="btn btn-secondary" href="{{ url_for('trade', symbol=holding.symbol, side='BUY') }}">Buy</a>
+                                    <a class="btn btn-secondary" href="{{ url_for('trade', symbol=holding.symbol, side='SELL') }}">Sell</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>No holdings available</h3>
+                <p>This account has not opened any positions yet, so there is nothing to display in the holdings ledger.</p>
+            </div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

@@ -1,6 +1,21 @@
 # Big Bucks Threat Model
 
-This directory contains our threat model for the `big-bucks` project. Our application is a Flask-based paper-trading platform where users can sign up, log in, view their portfolio dashboard, review holdings and transaction history, and place simulated trades while looking at market data and news.
+This directory contains our threat model for the `big-bucks` / **PortfolioLab** project (Flask paper-trading simulator). It follows the four-step structure from the course threat-modeling assignment.
+
+| Step | Document |
+| --- | --- |
+| **1. What are we working on?** | This file (summary, assets, actors, trust boundaries, DFD) + `dfd.mmd` |
+| **2. What can go wrong?** | `stride-analysis.md` (STRIDE, ≥12 threats, every category) |
+| **3. What are we going to do about it?** | Mitigations in `stride-analysis.md` (one per threat; deferrals documented there if any) |
+| **4. Did we do a good job?** | `review.md` (team review questions) |
+
+**Optional tooling:** [OWASP Threat Dragon](https://github.com/OWASP/threat-dragon) (desktop or [online](https://www.threatdragon.com/)) can import or redraw diagrams; our source of truth here is Mermaid (`dfd.mmd` / embedded below).
+
+**References:** [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html) · [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/) · [Threat Model Examples](https://github.com/TalEliyahu/Threat_Model_Examples)
+
+Our application is a Flask-based paper-trading platform where users can sign up, log in, view their portfolio dashboard, review holdings and transaction history, and place simulated trades while looking at market data and news.
+
+---
 
 ## 1. What Are We Working On?
 
@@ -13,8 +28,8 @@ For this assignment, we modeled `big-bucks` as a web application with these main
 - `Auth Routes`: handle registration and login
 - `Portfolio Service and Repository`: validate trades, update balances, and read portfolio data
 - `SQLite Database`: stores users, holdings, and transactions
-- `Market Data Service`: gets quotes and news from outside services, with fallback behavior
-- `External Providers`: Yahoo Finance, Alpha Vantage, and Google News
+- `Market Data Service`: gets quotes and news from outside services (see code: `portfoliolab/services/market_data_service.py`, `price_cache_service.py`, `trade_context_service.py`), with timeouts and fallbacks
+- `External Providers`: **yfinance** (Yahoo-backed OHLC/quotes), **Alpha Vantage** (optional API key), **Google News RSS** (headlines). *Note:* design docs also mention the Duke FinTech Market Data Service; the running app primarily uses the providers above.
 
 ### Assets
 
@@ -37,10 +52,10 @@ For this assignment, we modeled `big-bucks` as a web application with these main
 
 ### Trust Boundaries
 
-- `TB1`: browser to Flask app over HTTP(S)
-- `TB2`: Flask app to the session cookie boundary
-- `TB3`: Flask app to the SQLite database file
-- `TB4`: Flask app to third-party quote and news services
+- `TB1`: Internet / user browser → Flask application (HTTP)
+- `TB2`: Application internal: route handlers → services → repository
+- `TB3`: Application → **SQLite** file (local persistence)
+- `TB4`: Application → **external market/news** APIs (untrusted content and availability)
 
 ### Data Flow Diagram
 
@@ -61,9 +76,9 @@ flowchart LR
     end
 
     subgraph EXT[External Service Boundary]
-        Y[Yahoo Finance]
+        Y[yfinance / Yahoo]
         AV[Alpha Vantage]
-        GN[Google News]
+        GN[Google News RSS]
     end
 
     U -->|credentials, trade requests, page requests| B
@@ -76,9 +91,9 @@ flowchart LR
     R -->|SQL queries and writes| DB
 
     M -->|quote/news lookup| S
-    S -->|market quote/history requests| Y
-    S -->|quote/news API requests| AV
-    S -->|RSS news requests| GN
+    S -->|OHLC / quote fetch| Y
+    S -->|optional quote/news API| AV
+    S -->|headlines RSS| GN
     S -->|snapshot/news results| M
 
     A -->|session cookie set/used| B

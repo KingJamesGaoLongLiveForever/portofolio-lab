@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+{% from "partials/glossary_term.html" import glossary_term %}
+{% block title %}PortfolioLab — Trade{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trade.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glossary.css') }}">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+{% endblock %}
+{% block content %}
+<section class="page-shell">
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Live trade workspace</div>
+            <h1>{{ snapshot.symbol }}</h1>
+            <p>Review live-style price action, switch chart ranges, scan recent headlines, and place a paper trade from one screen.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+            <a class="btn btn-primary" href="{{ url_for('transactions') }}">View transactions</a>
+        </div>
+    </div>
+
+    {% if security_error %}
+    <div class="flash error trade-security-banner" role="alert">{{ security_error }}</div>
+    {% endif %}
+
+    <div class="robinhood-layout">
+        <section class="robinhood-main">
+            <article class="panel card hero-chart-card" data-trade-chart-card>
+                <div class="hero-price-row">
+                    <div>
+                        <div class="price-line" id="quotePrice">{{ snapshot.price|currency }}</div>
+                        <div id="quoteChange" class="price-change {{ 'text-positive' if snapshot.change_pct > 0 else 'text-negative' if snapshot.change_pct < 0 else 'text-muted' }}">
+                            {{ '%+.2f%% today'|format(snapshot.change_pct) }}
+                        </div>
+                        <div class="chart-reading" id="chartReading">Daily OHLC · hover candlesticks for open, high, low, close</div>
+                    </div>
+                    <div class="hero-range-tabs" id="rangeTabs">
+                        {% for range_key in snapshot.available_ranges %}
+                        <button type="button" class="range-tab {{ 'active' if range_key == snapshot.selected_range else '' }}" data-range="{{ range_key }}">{{ range_key }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if not security_error %}
+                <div id="tradePlotlyChart" class="plotly-trade-chart" data-plotly-mount></div>
+                {% else %}
+                <div class="empty-state trade-chart-fallback"><p>No chart available for this symbol.</p></div>
+                {% endif %}
+
+                <div class="snapshot-stats-grid snapshot-stats-extended">
+                    <div class="snapshot-stat">
+                        <span>Previous close</span>
+                        <strong id="quotePreviousClose">{{ snapshot.previous_close|currency }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span id="quoteHighLabel">{{ snapshot.selected_range }} high</span>
+                        <strong id="quoteHigh">{{ snapshot.high_30d|currency }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span id="quoteLowLabel">{{ snapshot.selected_range }} low</span>
+                        <strong id="quoteLow">{{ snapshot.low_30d|currency }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span>52-week high</span>
+                        <strong id="stat52High">{{ snapshot.week_52_high|currency }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span>52-week low</span>
+                        <strong id="stat52Low">{{ snapshot.week_52_low|currency }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span>Beta {{ glossary_term('Beta', 'How sensitive the stock is to moves in the overall market; about 1 means similar to the market.') }}</span>
+                        <strong id="statBeta">{{ snapshot.analysis.beta }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span>Market cap</span>
+                        <strong id="statMktCap">{{ snapshot.analysis.market_cap_display }}</strong>
+                    </div>
+                    <div class="snapshot-stat">
+                        <span>Ann. volatility {{ glossary_term('Volatility', 'How much prices swing over time; here annualized from daily moves.') }}</span>
+                        <strong id="statVol">{{ '%.2f%%'|format(snapshot.analysis.annual_volatility_pct) }}</strong>
+                    </div>
+                </div>
+            </article>
+
+            <article class="panel card risk-metrics-card" id="riskMetricsPanel" data-risk-metrics>
+                <div class="section-meta">Risk metrics</div>
+                <h2 class="section-title">Understand risk before you trade</h2>
+                {% set _sharpe_w = (snapshot.analysis.sharpe_ratio / 2 * 100) %}
+                {% if _sharpe_w < 0 %}{% set _sharpe_w = 0 %}{% elif _sharpe_w > 100 %}{% set _sharpe_w = 100 %}{% endif %}
+                {% set _vol_w = snapshot.analysis.annual_volatility_pct %}
+                {% if _vol_w > 100 %}{% set _vol_w = 100 %}{% elif _vol_w < 0 %}{% set _vol_w = 0 %}{% endif %}
+                <div class="metric-bar-row">
+                    <div class="metric-bar-label">Sharpe ratio {{ glossary_term('Sharpe', 'Risk-adjusted excess return versus cash; higher often means more reward per unit of risk.') }} <span class="metric-bar-value">{{ snapshot.analysis.sharpe_ratio }}</span></div>
+                    <div class="metric-bar-track"><div class="metric-bar-fill metric-bar-sharpe" style="width: {{ _sharpe_w }}%;"></div></div>
+                    <p class="metric-bar-note">{{ snapshot.analysis.sharpe_note }}</p>
+                </div>
+                <div class="metric-bar-row">
+                    <div class="metric-bar-label">Annualized volatility {{ glossary_term('Volatility', 'How much prices swing over time; here annualized from daily moves.') }} <span class="metric-bar-value">{{ '%.2f%%'|format(snapshot.analysis.annual_volatility_pct) }}</span></div>
+                    <div class="metric-bar-track"><div class="metric-bar-fill metric-bar-vol" style="width: {{ _vol_w }}%;"></div></div>
+                    <p class="metric-bar-note">{{ snapshot.analysis.volatility_note }}</p>
+                </div>
+                <div class="capm-panel">
+                    <div class="capm-title">CAPM expected return {{ glossary_term('CAPM', 'Capital Asset Pricing Model: links expected return to beta, risk-free rate, and market expected return.') }}</div>
+                    <div class="capm-formula">{{ snapshot.analysis.capm_formula }}</div>
+                    <div class="capm-result">{{ '%.2f%%'|format(snapshot.analysis.capm_expected_return_pct) }} expected annual return (model)</div>
+                </div>
+            </article>
+
+            <article class="panel card live-news-card">
+                <div class="section-meta">Live news</div>
+                <h2 class="section-title">Latest headlines for {{ snapshot.symbol }}</h2>
+                <div class="news-feed-list" id="newsList">
+                    {% for article in news_items %}
+                    <article class="news-feed-item">
+                        <div class="news-meta">
+                            <span>{{ article.source }}</span>
+                            <span>{{ article.time_published|short_date }}</span>
+                        </div>
+                        <h3><a href="{{ article.url }}" target="_blank" rel="noreferrer">{{ article.title }}</a></h3>
+                        <p>{{ article.summary }}</p>
+                    </article>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+
+        <aside class="robinhood-side">
+            <article class="panel card risk-gate-card" id="tradeRiskGate" data-risk-gate>
+                <div class="section-meta">Order gate</div>
+                <h2 class="section-title">Unlock the order form</h2>
+                <p class="helper-copy">The coursework requires acknowledging risk metrics before buy/sell controls appear.</p>
+                <label class="risk-gate-checkbox">
+                    <input type="checkbox" id="riskGateCheckbox" {% if security_error %}disabled{% endif %}>
+                    <span>I have reviewed the risk metrics above.</span>
+                </label>
+            </article>
+
+            <article class="panel card trade-form-card" id="tradeFormCard" hidden data-trade-form-card>
+                <form id="tradeForm" class="trade-form" novalidate>
+                    <input type="hidden" name="risk_ack" id="riskAckHidden" value="">
+                    <div class="form-group">
+                        <label class="form-label" for="symbol">Symbol</label>
+                        <input class="form-input" id="symbol" name="symbol" type="text" placeholder="AAPL" maxlength="10" value="{{ snapshot.symbol }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="asset_type">Asset type</label>
+                        <select class="form-select" id="asset_type" name="asset_type">
+                            <option value="STOCK" {{ 'selected' if snapshot.asset_type == 'Stock' else '' }}>Stock</option>
+                            <option value="ETF" {{ 'selected' if snapshot.asset_type == 'ETF' else '' }}>ETF</option>
+                            <option value="CRYPTO" {{ 'selected' if snapshot.asset_type == 'Crypto' else '' }}>Crypto</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="side">Order side</label>
+                        <select class="form-select" id="side" name="side">
+                            <option value="BUY" {{ 'selected' if selected_side == 'BUY' else '' }}>Buy</option>
+                            <option value="SELL" {{ 'selected' if selected_side == 'SELL' else '' }}>Sell</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="quantity">Quantity</label>
+                        <input class="form-input" id="quantity" name="quantity" type="number" min="0.01" step="0.01" placeholder="10">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="price">Limit / reference price</label>
+                        <input class="form-input" id="price" name="price" type="number" min="0.01" step="0.01" placeholder="185.50" value="{{ snapshot.price }}">
+                    </div>
+
+                    <button class="btn btn-primary" type="submit">Submit trade</button>
+                    <p class="helper-copy">Orders are simulated only. Successful submissions update holdings, cash balance, and transaction history immediately.</p>
+                </form>
+            </article>
+
+            <article class="panel card">
+                <div class="section-meta">Execution guardrails</div>
+                <h2 class="section-title">How the trade engine behaves</h2>
+                <div class="education-list">
+                    <div class="education-item">
+                        <h3>Buy validation</h3>
+                        <p>Buy orders check available cash before execution. Orders that exceed cash balance are rejected with a clear error message.</p>
+                    </div>
+                    <div class="education-item">
+                        <h3>Sell validation</h3>
+                        <p>Sell orders require enough quantity in the current holdings ledger. The engine prevents overselling.</p>
+                    </div>
+                    <div class="education-item">
+                        <h3>Decision support</h3>
+                        <p>Use candlesticks, volume, and visible news together before deciding to buy or sell.</p>
+                    </div>
+                </div>
+            </article>
+        </aside>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+    (function () {
+        const form = document.getElementById("tradeForm");
+        const formCard = document.getElementById("tradeFormCard");
+        const gateCheckbox = document.getElementById("riskGateCheckbox");
+        const riskAckHidden = document.getElementById("riskAckHidden");
+        const symbolInput = document.getElementById("symbol");
+        const priceInput = document.getElementById("price");
+        const assetTypeInput = document.getElementById("asset_type");
+        const plotlyMount = document.querySelector("[data-plotly-mount]");
+        const quotePrice = document.getElementById("quotePrice");
+        const quoteChange = document.getElementById("quoteChange");
+        const quotePreviousClose = document.getElementById("quotePreviousClose");
+        const quoteHigh = document.getElementById("quoteHigh");
+        const quoteLow = document.getElementById("quoteLow");
+        const quoteHighLabel = document.getElementById("quoteHighLabel");
+        const quoteLowLabel = document.getElementById("quoteLowLabel");
+        const chartReading = document.getElementById("chartReading");
+        const newsList = document.getElementById("newsList");
+        const rangeTabs = document.getElementById("rangeTabs");
+        const stat52High = document.getElementById("stat52High");
+        const stat52Low = document.getElementById("stat52Low");
+        const statBeta = document.getElementById("statBeta");
+        const statMktCap = document.getElementById("statMktCap");
+        const statVol = document.getElementById("statVol");
+        const riskMetricsPanel = document.getElementById("riskMetricsPanel");
+
+        let currentSnapshot = {{ snapshot|tojson }};
+        let selectedRange = currentSnapshot.selected_range || "1M";
+        const securityError = {{ (security_error or '')|tojson }};
+
+        function formatCurrency(value, minimumFractionDigits = 2, maximumFractionDigits = 2) {
+            const numericValue = Number(value || 0);
+            return `$${numericValue.toLocaleString(undefined, {
+                minimumFractionDigits,
+                maximumFractionDigits
+            })}`;
+        }
+
+        function formatSignedPercent(value) {
+            const numericValue = Number(value || 0);
+            return `${numericValue >= 0 ? "+" : ""}${numericValue.toFixed(2)}%`;
+        }
+
+        function syncGate() {
+            if (!gateCheckbox || !formCard || !riskAckHidden) return;
+            const on = gateCheckbox.checked;
+            riskAckHidden.value = on ? "1" : "";
+            formCard.hidden = !on;
+            formCard.setAttribute("aria-hidden", on ? "false" : "true");
+        }
+
+        if (gateCheckbox) {
+            gateCheckbox.addEventListener("change", syncGate);
+            syncGate();
+        }
+
+        function renderPlotly(snapshot) {
+            if (!plotlyMount || !window.Plotly || securityError) return;
+            const ohlcv = snapshot.ohlcv || { dates: [], open: [], high: [], low: [], close: [], volume: [] };
+            if (!ohlcv.dates || !ohlcv.dates.length) {
+                plotlyMount.innerHTML = "<p class='empty-state'>No OHLC data to chart.</p>";
+                return;
+            }
+
+            const candle = {
+                type: "candlestick",
+                x: ohlcv.dates,
+                open: ohlcv.open,
+                high: ohlcv.high,
+                low: ohlcv.low,
+                close: ohlcv.close,
+                increasing: { line: { color: "#1ed760" }, fillcolor: "rgba(30,215,96,0.35)" },
+                decreasing: { line: { color: "#ff5c7a" }, fillcolor: "rgba(255,92,122,0.35)" },
+                name: "Price",
+                yaxis: "y",
+                xaxis: "x",
+            };
+            const vol = {
+                type: "bar",
+                x: ohlcv.dates,
+                y: ohlcv.volume,
+                name: "Volume",
+                marker: { color: "rgba(148,165,149,0.45)" },
+                yaxis: "y2",
+                xaxis: "x",
+            };
+
+            const layout = {
+                paper_bgcolor: "rgba(0,0,0,0)",
+                plot_bgcolor: "rgba(0,0,0,0)",
+                font: { color: "rgba(238,245,239,0.88)", family: "Inter, system-ui, sans-serif", size: 11 },
+                margin: { l: 56, r: 16, t: 8, b: 40 },
+                showlegend: false,
+                xaxis: {
+                    gridcolor: "rgba(255,255,255,0.06)",
+                    type: "category",
+                    rangeslider: { visible: false },
+                    domain: [0, 1],
+                    anchor: "y2",
+                },
+                yaxis: {
+                    domain: [0.32, 1],
+                    gridcolor: "rgba(255,255,255,0.06)",
+                    side: "right",
+                    tickprefix: "$",
+                },
+                yaxis2: {
+                    domain: [0, 0.26],
+                    gridcolor: "rgba(255,255,255,0.04)",
+                    side: "right",
+                    title: { text: "Volume", font: { size: 10 } },
+                },
+                hovermode: "x unified",
+            };
+
+            Plotly.react(plotlyMount, [candle, vol], layout, { displayModeBar: false, responsive: true });
+        }
+
+        function updateAnalysisDom(snapshot) {
+            const a = snapshot.analysis || {};
+            if (riskMetricsPanel) {
+                const sharpeFill = riskMetricsPanel.querySelector(".metric-bar-sharpe");
+                const volFill = riskMetricsPanel.querySelector(".metric-bar-vol");
+                const sharpeLabel = riskMetricsPanel.querySelector(".metric-bar-sharpe")?.parentElement?.previousElementSibling;
+                if (sharpeFill) sharpeFill.style.width = `${Math.min((Number(a.sharpe_ratio || 0) / 2) * 100, 100)}%`;
+                if (volFill) volFill.style.width = `${Math.min(Number(a.annual_volatility_pct || 0), 100)}%`;
+                const rows = riskMetricsPanel.querySelectorAll(".metric-bar-row");
+                if (rows[0]) {
+                    const v = rows[0].querySelector(".metric-bar-value");
+                    if (v) v.textContent = a.sharpe_ratio != null ? String(a.sharpe_ratio) : "";
+                    const n = rows[0].querySelector(".metric-bar-note");
+                    if (n) n.textContent = a.sharpe_note || "";
+                }
+                if (rows[1]) {
+                    const v = rows[1].querySelector(".metric-bar-value");
+                    if (v) v.textContent = a.annual_volatility_pct != null ? `${Number(a.annual_volatility_pct).toFixed(2)}%` : "";
+                    const n = rows[1].querySelector(".metric-bar-note");
+                    if (n) n.textContent = a.volatility_note || "";
+                }
+                const capmF = riskMetricsPanel.querySelector(".capm-formula");
+                const capmR = riskMetricsPanel.querySelector(".capm-result");
+                if (capmF) capmF.textContent = a.capm_formula || "";
+                if (capmR) capmR.textContent = a.capm_expected_return_pct != null
+                    ? `${Number(a.capm_expected_return_pct).toFixed(2)}% expected annual return (model)`
+                    : "";
+            }
+            if (stat52High) stat52High.textContent = formatCurrency(snapshot.week_52_high);
+            if (stat52Low) stat52Low.textContent = formatCurrency(snapshot.week_52_low);
+            if (statBeta) statBeta.textContent = snapshot.analysis && snapshot.analysis.beta != null ? String(snapshot.analysis.beta) : "—";
+            if (statMktCap) statMktCap.textContent = (snapshot.analysis && snapshot.analysis.market_cap_display) || "—";
+            if (statVol) statVol.textContent = snapshot.analysis && snapshot.analysis.annual_volatility_pct != null
+                ? `${Number(snapshot.analysis.annual_volatility_pct).toFixed(2)}%`
+                : "—";
+        }
+
+        function updateSnapshotUI(snapshot) {
+            currentSnapshot = snapshot;
+            selectedRange = snapshot.selected_range || selectedRange;
+            priceInput.value = snapshot.price;
+
+            if (snapshot.asset_type === "ETF") assetTypeInput.value = "ETF";
+            else if (snapshot.asset_type === "Crypto") assetTypeInput.value = "CRYPTO";
+            else assetTypeInput.value = "STOCK";
+
+            const h1 = document.querySelector(".page-head h1");
+            if (h1) h1.textContent = snapshot.symbol;
+            const newsTitle = document.querySelector(".live-news-card .section-title");
+            if (newsTitle) newsTitle.textContent = `Latest headlines for ${snapshot.symbol}`;
+            quotePrice.textContent = formatCurrency(snapshot.price);
+            quoteChange.textContent = `${formatSignedPercent(snapshot.change_pct)} today`;
+            quoteChange.className = `price-change ${snapshot.change_pct > 0 ? "text-positive" : snapshot.change_pct < 0 ? "text-negative" : "text-muted"}`;
+            quotePreviousClose.textContent = formatCurrency(snapshot.previous_close);
+            quoteHigh.textContent = formatCurrency(snapshot.high_30d);
+            quoteLow.textContent = formatCurrency(snapshot.low_30d);
+            quoteHighLabel.textContent = `${snapshot.selected_range} high`;
+            quoteLowLabel.textContent = `${snapshot.selected_range} low`;
+            chartReading.textContent = "Daily OHLC · hover candlesticks for open, high, low, close";
+
+            document.querySelectorAll(".range-tab").forEach((button) => {
+                button.classList.toggle("active", button.dataset.range === selectedRange);
+            });
+
+            updateAnalysisDom(snapshot);
+            renderPlotly(snapshot);
+        }
+
+        function renderNews(newsItems) {
+            if (!newsList) return;
+            newsList.innerHTML = "";
+            (newsItems || []).forEach((article) => {
+                const item = document.createElement("article");
+                item.className = "news-feed-item";
+                item.innerHTML = `
+                    <div class="news-meta">
+                        <span>${article.source || "Market feed"}</span>
+                        <span>${article.time_published || ""}</span>
+                    </div>
+                    <h3><a href="${article.url || "#"}" target="_blank" rel="noreferrer">${article.title || "Untitled article"}</a></h3>
+                    <p>${article.summary || "No summary available."}</p>
+                `;
+                newsList.appendChild(item);
+            });
+        }
+
+        async function refreshQuote() {
+            const symbol = (symbolInput.value || "").trim().toUpperCase();
+            if (!symbol) return;
+            try {
+                const response = await fetch(`{{ url_for('quote') }}?symbol=${encodeURIComponent(symbol)}&range=${encodeURIComponent(selectedRange)}`);
+                const data = await response.json();
+                if (response.ok) {
+                    updateSnapshotUI(data);
+                    renderNews(data.news);
+                }
+            } catch (error) {
+                /* keep current UI */
+            }
+        }
+
+        if (form) {
+            form.addEventListener("submit", async function (event) {
+                event.preventDefault();
+                if (!riskAckHidden || riskAckHidden.value !== "1") {
+                    alert("Confirm that you have reviewed the risk metrics before trading.");
+                    return;
+                }
+                const submitButton = form.querySelector('button[type="submit"]');
+                const formData = new FormData(form);
+                submitButton.disabled = true;
+                submitButton.textContent = "Submitting...";
+                try {
+                    const response = await fetch("{{ url_for('trade') }}", {
+                        method: "POST",
+                        body: new URLSearchParams(formData),
+                        headers: { "Content-Type": "application/x-www-form-urlencoded" }
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        alert(data.error || "Unable to submit the trade.");
+                        return;
+                    }
+                    window.location.href = "{{ url_for('transactions') }}";
+                } catch (error) {
+                    alert("Something went wrong while submitting the trade.");
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Submit trade";
+                }
+            });
+        }
+
+        symbolInput.addEventListener("change", refreshQuote);
+        symbolInput.addEventListener("blur", refreshQuote);
+        rangeTabs.addEventListener("click", function (event) {
+            const button = event.target.closest(".range-tab");
+            if (!button) return;
+            selectedRange = button.dataset.range;
+            refreshQuote();
+        });
+
+        function initChart() {
+            if (window.Plotly) {
+                renderPlotly(currentSnapshot);
+            } else {
+                window.addEventListener("load", function onLoad() {
+                    window.removeEventListener("load", onLoad);
+                    renderPlotly(currentSnapshot);
+                });
+            }
+        }
+        initChart();
+        renderNews({{ news_items|tojson }});
+    })();
+</script>
+{% endblock %}

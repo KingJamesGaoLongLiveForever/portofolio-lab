@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}PortfolioLab — Reports{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+{% endblock %}
+{% block content %}
+<section class="page-shell">
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Screen 9</div>
+            <h1>Holdings report</h1>
+            <p>Export-friendly view of open positions with current marks and a running total.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+            <a class="btn btn-primary" href="{{ url_for('reports_export_csv') }}">Download CSV</a>
+        </div>
+    </div>
+
+    <article class="panel card reports-user-panel">
+        <div class="section-meta">Your positions</div>
+        <h2 class="section-title">Current holdings</h2>
+        {% if report.user_rows %}
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Ticker</th>
+                        <th>Company</th>
+                        <th>Shares</th>
+                        <th>Current price</th>
+                        <th>Total value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report.user_rows %}
+                    <tr>
+                        <td>{{ row.symbol }}</td>
+                        <td>{{ row.company }}</td>
+                        <td>{{ row.shares|quantity }}</td>
+                        <td>{{ row.current_price|currency }}</td>
+                        <td>{{ row.total_value|currency }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="reports-total-row">
+                        <td colspan="4"><strong>Total</strong></td>
+                        <td>
+                            <strong data-reports-user-total="{{ '%.2f'|format(report.user_total) }}">{{ report.user_total|currency }}</strong>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No open positions to report. Place a trade to populate this table.</p>
+        </div>
+        {% endif %}
+    </article>
+
+    {% if report.is_admin %}
+    <section data-reports-admin-panel class="reports-admin-stack">
+        <article class="panel card">
+            <div class="section-meta">Administrator</div>
+            <h2 class="section-title">System-wide holdings</h2>
+            {% if report.admin_holdings %}
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Ticker</th>
+                            <th>Company</th>
+                            <th>Shares</th>
+                            <th>Current price</th>
+                            <th>Total value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.admin_holdings %}
+                        <tr>
+                            <td>{{ row.username }}</td>
+                            <td>{{ row.symbol }}</td>
+                            <td>{{ row.company }}</td>
+                            <td>{{ row.shares|quantity }}</td>
+                            <td>{{ row.current_price|currency }}</td>
+                            <td>{{ row.total_value|currency }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="reports-total-row">
+                            <td colspan="5"><strong>Total (all users)</strong></td>
+                            <td><strong>{{ report.admin_holdings_total|currency }}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="chart-caption">No open positions across any account.</p>
+            {% endif %}
+        </article>
+
+        <article class="panel card">
+            <div class="section-meta">Today's activity</div>
+            <h2 class="section-title">Shares bought and sold ({{ report.report_date.isoformat() }})</h2>
+            {% if report.admin_today_rows %}
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Ticker</th>
+                            <th>Shares bought</th>
+                            <th>Shares sold</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.admin_today_rows %}
+                        <tr>
+                            <td>{{ row.symbol }}</td>
+                            <td>{{ row.buy_qty|quantity }}</td>
+                            <td>{{ row.sell_qty|quantity }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="chart-caption">No trades recorded for this calendar day.</p>
+            {% endif %}
+        </article>
+    </section>
+    {% endif %}
+</section>
+{% endblock %}

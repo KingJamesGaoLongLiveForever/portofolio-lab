@@ -1,0 +1,32 @@
+.admin-subnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.admin-user-actions {
+    min-width: 280px;
+}
+
+.admin-inline-form,
+.admin-reset-form {
+    display: inline-block;
+    margin-right: 8px;
+    margin-bottom: 6px;
+    vertical-align: middle;
+}
+
+.admin-reset-input {
+    max-width: 140px;
+    margin-right: 6px;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+}
+
+.admin-analysis-metrics {
+    margin-bottom: 22px;
+}

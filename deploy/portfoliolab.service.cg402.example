@@ -1,0 +1,31 @@
+# Example unit for NetID cg402, home deploy, port 5000 (matches FinTech 512 Linux Survival Guide browser URL).
+#
+# Before using: replace /home/cg402/portfoliolab if your clone path differs.
+# Install:
+#   sudo cp deploy/portfoliolab.service.cg402.example /etc/systemd/system/portfoliolab.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now portfoliolab
+#
+# SSH is: ssh cg402@YOUR_VM_HOSTNAME   (hostname comes from vcm.duke.edu, NOT your NetID alone)
+
+[Unit]
+Description=PortfolioLab (Flask + gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=cg402
+Group=cg402
+WorkingDirectory=/home/cg402/portfoliolab
+EnvironmentFile=/home/cg402/portfoliolab/.env
+ExecStart=/home/cg402/portfoliolab/.venv/bin/gunicorn \
+  --bind 0.0.0.0:5000 \
+  --workers 2 \
+  --timeout 120 \
+  --access-logfile - \
+  --error-logfile - \
+  run:app
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

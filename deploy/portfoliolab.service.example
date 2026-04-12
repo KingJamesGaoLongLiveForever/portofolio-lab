@@ -1,0 +1,28 @@
+# Copy to /etc/systemd/system/portfoliolab.service (requires sudo), then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now portfoliolab
+#
+# Replace ALL placeholders: YOUR_USER, /path/to/repo, /path/to/venv
+
+[Unit]
+Description=PortfolioLab (Flask + gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+Group=YOUR_USER
+WorkingDirectory=/path/to/big-bucks
+EnvironmentFile=/path/to/big-bucks/.env
+ExecStart=/path/to/big-bucks/.venv/bin/gunicorn \
+  --bind 127.0.0.1:8000 \
+  --workers 2 \
+  --timeout 120 \
+  --access-logfile - \
+  --error-logfile - \
+  wsgi:application
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

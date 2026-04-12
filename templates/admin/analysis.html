@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}PortfolioLab — Admin · Analysis{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+{% block content %}
+<section class="page-shell" data-admin-analysis-panel>
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Administration</div>
+            <h1>Cross-account analysis</h1>
+            <p>Aggregate trading activity and concentration across all open positions.</p>
+        </div>
+        <div class="page-actions admin-subnav">
+            <a class="btn btn-secondary" href="{{ url_for('admin_users') }}">Users</a>
+            <a class="btn btn-secondary" href="{{ url_for('admin_transactions') }}">System transactions</a>
+        </div>
+    </div>
+
+    <div class="summary-grid admin-analysis-metrics">
+        <div class="summary-card card">
+            <span>Total transactions</span>
+            <strong data-admin-metric="transaction_count">{{ analysis.transaction_count }}</strong>
+        </div>
+        <div class="summary-card card">
+            <span>Total notional volume</span>
+            <strong data-admin-metric="total_notional_volume" data-admin-total-notional="{{ '%.2f'|format(analysis.total_notional_volume) }}">{{ analysis.total_notional_volume|currency }}</strong>
+        </div>
+        <div class="summary-card card">
+            <span>System-wide Sharpe (value-weighted)</span>
+            <strong data-admin-metric="system_wide_sharpe">{% if analysis.system_wide_sharpe is not none %}{{ analysis.system_wide_sharpe }}{% else %}—{% endif %}</strong>
+        </div>
+    </div>
+
+    <article class="panel card">
+        <div class="section-meta">Holdings</div>
+        <h2 class="section-title">Most-held symbols (system-wide)</h2>
+        {% if analysis.top_holdings %}
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Combined shares</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in analysis.top_holdings %}
+                    <tr>
+                        <td>{{ row.symbol }}</td>
+                        <td>{{ row.total_quantity|quantity }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="chart-caption">No open positions across users.</p>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}
