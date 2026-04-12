@@ -1,5 +1,5 @@
 # Minimal CI: install deps and run the unittest suite (Step 7).
-# Adjust image version and branch rules for your course GitLab instance.
+# yfinance → curl_cffi may need libcurl + a compiler on slim images if wheels are missing.
 image: python:3.12-slim
 
 stages:
@@ -7,9 +7,18 @@ stages:
 
 variables:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  LC_ALL: C.UTF-8
+  LANG: C.UTF-8
+
+before_script:
+  - apt-get update -qq
+  - apt-get install -y --no-install-recommends build-essential libcurl4-openssl-dev libssl-dev pkg-config
+  - rm -rf /var/lib/apt/lists/*
+  - python -m pip install --upgrade pip setuptools wheel
 
 test:
   stage: test
   script:
+    - python -V
     - pip install -r requirements.txt
     - python -m unittest discover -s tests -p "test_*.py" -v
