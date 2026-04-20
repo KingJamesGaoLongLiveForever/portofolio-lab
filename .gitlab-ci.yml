@@ -35,7 +35,7 @@ deploy_vcm:
     - apt-get install -y --no-install-recommends openssh-client
     - rm -rf /var/lib/apt/lists/*
     - mkdir -p ~/.ssh
-    - printf '%s' "$VCM_SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+    - printf '%s' "$VCM_SSH_PRIVATE_KEY_B64" | tr -d '\r\n' | base64 -d > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
     - ssh-keyscan -H "$VCM_HOST" >> ~/.ssh/known_hosts
   script:
@@ -44,6 +44,6 @@ deploy_vcm:
         "VCM_APP_DIR='$VCM_APP_DIR' VCM_DEPLOY_BRANCH='$VCM_DEPLOY_BRANCH' bash -s" \
         < deploy/deploy-vcm-from-ci.sh
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $VCM_HOST && $VCM_USER && $VCM_SSH_PRIVATE_KEY'
+    - if: '$CI_COMMIT_BRANCH == "main" && $VCM_HOST && $VCM_USER && $VCM_SSH_PRIVATE_KEY_B64'
       when: on_success
     - when: never
