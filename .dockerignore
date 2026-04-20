@@ -1,0 +1,14 @@
+.env
+data/
+.git/
+__pycache__/
+*.pyc
+.venv/
+venv/
+logs/
+docs/
+.cursor/
+.DS_Store
+prototype/
+threat-model/
+tests/
