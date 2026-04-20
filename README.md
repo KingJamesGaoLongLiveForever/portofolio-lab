@@ -16,6 +16,8 @@ Open **http://127.0.0.1:5000/** (default Flask dev server). The app creates the 
 
 **Production (Duke VCM / gunicorn + systemd):** see **`deploy/VCM.md`**. NetID **cg402** example: `deploy/portfoliolab.service.cg402.example` (port **5000**, matches the course Linux Survival Guide). Generic template: `deploy/portfoliolab.service.example`. WSGI entry: `wsgi:application`.
 
+**Automatic deploy to VCM:** the repo now includes a `deploy` stage in **`.gitlab-ci.yml`** plus **`deploy/deploy-vcm-from-ci.sh`**. After the one-time SSH key + sudoers setup described in **`deploy/VCM.md`**, pushes to `main` can automatically update the VCM checkout and restart `portfoliolab`.
+
 **Entry points:** `run.py` imports `create_app` from `app.py`, which re-exports **`portfoliolab.create_app`**. Templates live under `templates/`; routes in `portfoliolab/routes/` and `portfoliolab/auth/`.
 
 ## Configuration (`.env`)
@@ -120,7 +122,7 @@ A minimal pipeline should install **`requirements.txt`** and run:
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-An example **GitLab CI** job is in **`.gitlab-ci.yml`** (unittest; adjust image/branches as needed).
+An example **GitLab CI** configuration is in **`.gitlab-ci.yml`**. It runs unittests on every push, and can also auto-deploy to Duke VCM when the required CI/CD variables are configured as described in **`deploy/VCM.md`**.
 
 ---
 

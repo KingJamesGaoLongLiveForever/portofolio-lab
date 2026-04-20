@@ -172,12 +172,81 @@ cd ~/portfoliolab && git pull && sudo systemctl restart portfoliolab
 
 ---
 
+## 9. Automatic deploy from GitLab CI to VCM
+
+This repo includes a deploy job in **`.gitlab-ci.yml`** plus the remote helper
+script **`deploy/deploy-vcm-from-ci.sh`**. Once the one-time setup below is
+done, every push to **`main`** will:
+
+1. run the unittest suite,
+2. SSH to the VCM,
+3. `git pull --ff-only` the configured branch,
+4. reinstall Python deps, and
+5. restart `portfoliolab`.
+
+### One-time VM setup
+
+Run these on the VM after the app already works manually:
+
+```bash
+cd ~/portfoliolab
+chmod +x deploy/install-ci-sudoers.sh
+./deploy/install-ci-sudoers.sh
+```
+
+That installs a very small sudoers rule so CI can run:
+
+- `systemctl restart portfoliolab`
+- `systemctl status portfoliolab`
+
+without prompting for a password.
+
+### One-time GitLab CI/CD variables
+
+In **GitLab → Settings → CI/CD → Variables**, add:
+
+| Variable | Value |
+|----------|-------|
+| `VCM_HOST` | `vcm-53060.vm.duke.edu` |
+| `VCM_USER` | `cg402` |
+| `VCM_SSH_PRIVATE_KEY` | private key for a deploy SSH key that can log into the VM |
+| `VCM_APP_DIR` | `/home/cg402/portfoliolab` (optional; default already matches this repo) |
+| `VCM_DEPLOY_BRANCH` | `main` (optional; default is `main`) |
+
+Recommended: mark the private key variable as **masked** and **protected**.
+
+### SSH key notes
+
+Create a dedicated deploy key pair on your laptop:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/vcm_gitlab_ci -C "gitlab-ci-vcm"
+```
+
+Append the **public** key to the VM:
+
+```bash
+cat ~/.ssh/vcm_gitlab_ci.pub | ssh cg402@vcm-53060.vm.duke.edu \
+  'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'
+```
+
+Then paste the **private** key into GitLab variable `VCM_SSH_PRIVATE_KEY`.
+
+If the VM clone uses a private GitLab remote, make sure the VM itself can still
+run `git pull` non-interactively (for example via HTTPS with cached creds or a
+separate deploy key). For the public course repo URL, no extra Git auth is
+needed on the VM.
+
+---
+
 ## Files in this repo
 
 | File | Purpose |
 |------|---------|
 | `wsgi.py` | Gunicorn WSGI entry |
 | `deploy/bootstrap-vm.sh` | Run **on the VM**: apt, clone/pull, venv, pip, `.env` + random `SECRET_KEY` |
+| `deploy/deploy-vcm-from-ci.sh` | Run **from GitLab CI over SSH** to update the VM checkout and restart the service |
+| `deploy/install-ci-sudoers.sh` | Run **once on the VM** to allow non-interactive `systemctl restart/status portfoliolab` |
 | `deploy/install-systemd.sh` | Run **on the VM** (with sudo): install `portfoliolab.service` |
 | `deploy/CG402-ONE-PAGE.md` | Copy-paste flow for host **vcm-53060** + user **cg402** |
 | `deploy/portfoliolab.service.cg402.example` | systemd unit for user **cg402**, **0.0.0.0:5000** |

@@ -9,6 +9,7 @@ Replace the path below if your local clone lives elsewhere.
 ```bash
 scp /path/to/portfoliolab/deploy/bootstrap-vm.sh cg402@vcm-53060.vm.duke.edu:~/
 scp /path/to/portfoliolab/deploy/install-systemd.sh cg402@vcm-53060.vm.duke.edu:~/
+scp /path/to/portfoliolab/deploy/install-ci-sudoers.sh cg402@vcm-53060.vm.duke.edu:~/
 ```
 
 Or: SSH in and `nano bootstrap-vm.sh` / paste file contents.
@@ -17,7 +18,7 @@ Or: SSH in and `nano bootstrap-vm.sh` / paste file contents.
 
 ```bash
 ssh cg402@vcm-53060.vm.duke.edu
-chmod +x ~/bootstrap-vm.sh ~/install-systemd.sh
+chmod +x ~/bootstrap-vm.sh ~/install-systemd.sh ~/install-ci-sudoers.sh
 ```
 
 ## C. On the VM — install app (pick **your** Git URL + branch)
@@ -56,5 +57,19 @@ Browser: **http://vcm-53060.vm.duke.edu:5000/**
 ```
 
 Reboot check: `sudo reboot`, log back in, `sudo systemctl status portfoliolab`.
+
+## G. Automatic deploy from GitLab CI (optional but rubric-friendly)
+
+```bash
+~/install-ci-sudoers.sh
+```
+
+Then in **GitLab → Settings → CI/CD → Variables**, add:
+
+- `VCM_HOST=vcm-53060.vm.duke.edu`
+- `VCM_USER=cg402`
+- `VCM_SSH_PRIVATE_KEY=<private key for a deploy SSH key>`
+
+The repo's `.gitlab-ci.yml` will then auto-deploy pushes to `main`.
 
 Remember: VCM may **auto power-off at 6:00 AM** — turn VM on in the web UI before demos.
