@@ -50,10 +50,10 @@
             <section class="tx-activity-card" aria-label="Transaction amount distribution">
                 <div class="tx-activity-head">
                     <div>
-                        <h2>Trade size distribution</h2>
-                        <p>Histogram of the executed notional (USD) for the transactions currently listed below. Hover a bar for the exact bin range.</p>
+                        <h2 id="txActivityTitle">Trade size distribution</h2>
+                        <p id="txActivitySubtitle">Histogram of the executed notional (USD) for the transactions currently listed below. Hover a bar for the exact bin range.</p>
                     </div>
-                    <div class="tx-activity-controls">
+                    <div class="tx-activity-controls" id="txActivityControls">
                         <fieldset aria-label="Bin count">
                             <legend>Bins</legend>
                             <label><input type="radio" name="txBins" value="10"><span>10 bins</span></label>
@@ -67,24 +67,52 @@
                         </fieldset>
                     </div>
                 </div>
-                <div id="txActivityChart" role="img" aria-label="Histogram of transaction amounts"></div>
+                <div id="txActivityChart" role="img" aria-label="Chart of transaction amounts"></div>
                 <div id="txActivityEmpty" class="tx-activity-empty" hidden>Not enough numeric data to plot a distribution.</div>
             </section>
 
-            <script id="txAmountsData" type="application/json">{{ transactions | map(attribute='total_amount') | list | tojson }}</script>
+            <script id="txAmountsData" type="application/json">[
+                {%- for t in transactions -%}
+                {"total_amount": {{ t.total_amount|tojson }},
+                 "symbol": {{ t.symbol|tojson }},
+                 "side": {{ t.side|tojson }},
+                 "created_at": {{ t.created_at|string|tojson }}}{% if not loop.last %},{% endif %}
+                {%- endfor -%}
+            ]</script>
             <script>
             (function () {
-                var raw;
-                try {
-                    raw = JSON.parse(document.getElementById("txAmountsData").textContent || "[]");
-                } catch (_e) { raw = []; }
+                // Threshold for switching between per-transaction bars and a binned histogram.
+                // With only a handful of trades a histogram is noise; a labeled bar per trade
+                // is far more informative. Once the ledger grows, the distribution shape
+                // becomes the useful signal.
+                var HISTOGRAM_MIN = 8;
 
-                var amounts = raw
-                    .map(function (v) { return Math.abs(Number(v)); })
-                    .filter(function (v) { return Number.isFinite(v) && v > 0; });
+                var rawTx;
+                try {
+                    rawTx = JSON.parse(document.getElementById("txAmountsData").textContent || "[]");
+                } catch (_e) { rawTx = []; }
+                if (!Array.isArray(rawTx)) rawTx = [];
+
+                // Normalize: some server payloads hand us dict-like rows, others plain objects.
+                var tx = rawTx
+                    .map(function (row) {
+                        var amt = Number(row && (row.total_amount != null ? row.total_amount : row["total_amount"]));
+                        return {
+                            amount: Math.abs(amt),
+                            symbol: String(row && (row.symbol || row["symbol"]) || ""),
+                            side: String(row && (row.side || row["side"]) || ""),
+                            date: String(row && (row.created_at || row["created_at"]) || "")
+                        };
+                    })
+                    .filter(function (r) { return Number.isFinite(r.amount) && r.amount > 0; });
+
+                var amounts = tx.map(function (r) { return r.amount; });
 
                 var chartEl = document.getElementById("txActivityChart");
                 var emptyEl = document.getElementById("txActivityEmpty");
+                var controlsEl = document.getElementById("txActivityControls");
+                var titleEl = document.getElementById("txActivityTitle");
+                var subtitleEl = document.getElementById("txActivitySubtitle");
                 if (!chartEl) return;
                 if (amounts.length === 0) {
                     chartEl.hidden = true;
@@ -92,25 +120,38 @@
                     return;
                 }
 
-                function layout() {
+                var useHistogram = amounts.length >= HISTOGRAM_MIN;
+
+                if (!useHistogram) {
+                    // Small-N mode: the histogram/bin controls don't apply.
+                    if (controlsEl) controlsEl.hidden = true;
+                    if (titleEl) titleEl.textContent = "Recent trade amounts";
+                    if (subtitleEl) {
+                        subtitleEl.textContent = "One bar per transaction (buys and sells alike). "
+                            + "Once you accumulate " + HISTOGRAM_MIN + "+ trades, this panel will flip to a "
+                            + "size distribution histogram.";
+                    }
+                }
+
+                function baseLayout() {
                     return {
                         paper_bgcolor: "transparent",
                         plot_bgcolor: "rgba(0,0,0,0.2)",
                         font: { color: "rgba(238, 245, 239, 0.9)", family: "Inter, system-ui, sans-serif", size: 12 },
-                        margin: { t: 10, r: 16, b: 40, l: 56 },
-                        bargap: 0.05,
+                        margin: { t: 10, r: 16, b: 40, l: 72 },
+                        bargap: 0.25,
                         xaxis: {
                             gridcolor: "rgba(255,255,255,0.06)",
                             zeroline: false,
                             tickprefix: "$",
-                            title: { text: "Executed amount (USD, absolute)", font: { size: 11 } },
+                            title: { text: "Executed amount (USD, absolute)", font: { size: 11 } }
                         },
                         yaxis: {
                             gridcolor: "rgba(255,255,255,0.06)",
                             zeroline: false,
-                            rangemode: "tozero",
+                            rangemode: "tozero"
                         },
-                        showlegend: false,
+                        showlegend: false
                     };
                 }
 
@@ -120,10 +161,50 @@
                     return null;
                 }
 
-                function render() {
+                function renderPerTrade() {
+                    // Sort smallest -> largest so the biggest bars sit at the top
+                    // (Plotly draws categorical y axis bottom-up).
+                    var sorted = tx.slice().sort(function (a, b) { return a.amount - b.amount; });
+                    var labels = sorted.map(function (r, i) {
+                        var dt = r.date ? r.date.slice(0, 10) : "";
+                        var sidePart = r.side ? " · " + r.side : "";
+                        return (r.symbol || ("Trade " + (i + 1))) + sidePart + (dt ? " · " + dt : "");
+                    });
+                    var xs = sorted.map(function (r) { return r.amount; });
+                    var text = xs.map(function (v) {
+                        return "$" + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    });
+
+                    var rowH = 36;
+                    var h = Math.max(180, sorted.length * rowH + 60);
+                    chartEl.style.height = h + "px";
+
+                    var trace = {
+                        type: "bar",
+                        orientation: "h",
+                        x: xs,
+                        y: labels,
+                        text: text,
+                        textposition: "outside",
+                        cliponaxis: false,
+                        marker: {
+                            color: "rgba(255,255,255,0.22)",
+                            line: { color: "rgba(255,255,255,0.45)", width: 1 }
+                        },
+                        hovertemplate: "%{y}<br>Executed: %{x:$,.2f}<extra></extra>"
+                    };
+                    var lay = baseLayout();
+                    lay.height = h;
+                    lay.margin = { t: 10, r: 72, b: 40, l: 8 };
+                    lay.yaxis = Object.assign({}, lay.yaxis, { automargin: true, tickfont: { size: 12 } });
+                    Plotly.react(chartEl, [trace], lay, { displayModeBar: false, responsive: true });
+                }
+
+                function renderHistogram() {
+                    chartEl.style.height = "";
                     var bins = parseInt(currentControl("txBins"), 10) || 20;
                     var agg = currentControl("txAgg") || "count";
-                    var base = {
+                    var trace = {
                         type: "histogram",
                         x: amounts,
                         nbinsx: bins,
@@ -131,19 +212,25 @@
                         y: agg === "sum" ? amounts : undefined,
                         marker: {
                             color: "rgba(255,255,255,0.22)",
-                            line: { color: "rgba(255,255,255,0.45)", width: 1 },
+                            line: { color: "rgba(255,255,255,0.45)", width: 1 }
                         },
                         hovertemplate: agg === "sum"
                             ? "%{x}: $%{y:,.0f}<extra></extra>"
-                            : "%{x}: %{y} trade(s)<extra></extra>",
+                            : "%{x}: %{y} trade(s)<extra></extra>"
                     };
-                    var lay = layout();
+                    var lay = baseLayout();
+                    lay.bargap = 0.05;
                     lay.yaxis.title = {
                         text: agg === "sum" ? "Total notional in bin ($)" : "Number of transactions",
-                        font: { size: 11 },
+                        font: { size: 11 }
                     };
                     if (agg === "sum") lay.yaxis.tickprefix = "$";
-                    Plotly.react(chartEl, [base], lay, { displayModeBar: false, responsive: true });
+                    Plotly.react(chartEl, [trace], lay, { displayModeBar: false, responsive: true });
+                }
+
+                function render() {
+                    if (useHistogram) renderHistogram();
+                    else renderPerTrade();
                 }
 
                 function mount() {
@@ -152,9 +239,11 @@
                         return;
                     }
                     render();
-                    document.querySelectorAll('input[name="txBins"], input[name="txAgg"]').forEach(function (el) {
-                        el.addEventListener("change", render);
-                    });
+                    if (useHistogram) {
+                        document.querySelectorAll('input[name="txBins"], input[name="txAgg"]').forEach(function (el) {
+                            el.addEventListener("change", render);
+                        });
+                    }
                     window.addEventListener("resize", function () {
                         if (chartEl) Plotly.Plots.resize(chartEl);
                     });

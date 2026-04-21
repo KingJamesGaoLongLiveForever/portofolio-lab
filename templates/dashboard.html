@@ -52,7 +52,7 @@
         <article class="panel card">
             <div class="section-meta">Allocation snapshot</div>
             <h2 class="section-title">Where your capital is currently allocated</h2>
-            <p class="chart-caption">Weights reflect cash plus live market values of open positions. Rectangle area is proportional to dollar value — hover for exact amounts.</p>
+            <p class="chart-caption">Bars show each position's live market value (cash in grey). Hover for exact amounts and portfolio weight.</p>
             {% if analytics.pie.labels %}
                 <div class="chart-shell chart-shell-plotly chart-shell-tall" data-dashboard-chart-mount="allocation"></div>
             {% else %}
@@ -247,44 +247,69 @@
             var pie = analytics.pie;
             if (!pie || !pie.labels || !pie.labels.length) return;
 
-            var labels = pie.labels.slice();
-            var values = pie.values.slice();
-            var total = values.reduce(function (acc, v) { return acc + (Number(v) || 0); }, 0) || 1;
+            var rawLabels = pie.labels.slice();
+            var rawValues = pie.values.slice();
+            var total = rawValues.reduce(function (acc, v) { return acc + (Number(v) || 0); }, 0) || 1;
 
-            // Treemap needs a single virtual root so every slice is a child of "Portfolio".
-            var rootLabel = "Portfolio";
-            var tmLabels = [rootLabel].concat(labels);
-            var tmParents = [""].concat(labels.map(function () { return rootLabel; }));
-            var tmValues = [0].concat(values);
-            var customdata = [[0, 0]].concat(values.map(function (v) {
-                var num = Number(v) || 0;
-                return [num, (num / total) * 100];
-            }));
+            // Sort by value descending so biggest positions sit on top.
+            var paired = rawLabels.map(function (lbl, i) {
+                return { label: lbl, value: Number(rawValues[i]) || 0 };
+            }).sort(function (a, b) { return a.value - b.value; });
+            // Plotly draws category axis bottom->top, so ascending = largest on top.
+
+            var labels = paired.map(function (p) { return p.label; });
+            var values = paired.map(function (p) { return p.value; });
+            var pcts = values.map(function (v) { return (v / total) * 100; });
+            var hoverText = paired.map(function (p) {
+                var pct = (p.value / total) * 100;
+                return "<b>" + p.label + "</b><br>$"
+                    + p.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                    + "<br>" + pct.toFixed(1) + "% of portfolio";
+            });
+
+            // Cash gets a muted neutral color; holdings use a single accent so the
+            // viewer reads bar LENGTH, not color, as the signal.
+            var colors = labels.map(function (lbl) {
+                return lbl && lbl.toLowerCase() === "cash"
+                    ? "rgba(148, 163, 184, 0.65)"
+                    : "rgba(96, 165, 250, 0.85)";
+            });
+
+            // Dynamically grow chart height with number of rows so labels never
+            // get squashed when the user holds many positions.
+            var rowH = 32;
+            var chartH = Math.max(220, labels.length * rowH + 60);
+            el.style.height = chartH + "px";
 
             var data = [{
-                type: "treemap",
-                labels: tmLabels,
-                parents: tmParents,
-                values: tmValues,
-                branchvalues: "total",
-                customdata: customdata,
-                texttemplate: "<b>%{label}</b><br>%{customdata[1]:.1f}%",
-                hovertemplate: "<b>%{label}</b><br>$%{customdata[0]:,.2f}<br>%{customdata[1]:.1f}% of portfolio<extra></extra>",
-                textfont: { size: 13 },
-                tiling: { packing: "squarify", pad: 2 },
-                marker: {
-                    colorscale: [
-                        [0, "rgba(96,165,250,0.55)"],
-                        [0.5, "rgba(129,140,248,0.75)"],
-                        [1, "rgba(167,139,250,0.95)"]
-                    ],
-                    line: { width: 1, color: "rgba(255,255,255,0.08)" }
-                },
-                pathbar: { visible: false }
+                type: "bar",
+                orientation: "h",
+                x: values,
+                y: labels,
+                text: pcts.map(function (p) { return p.toFixed(1) + "%"; }),
+                textposition: "outside",
+                cliponaxis: false,
+                hovertext: hoverText,
+                hoverinfo: "text",
+                marker: { color: colors, line: { width: 0 } }
             }];
+
             var layout = Object.assign({}, plotlyLayout(), {
-                margin: { l: 8, r: 8, t: 8, b: 8 },
-                showlegend: false
+                margin: { l: 72, r: 56, t: 8, b: 32 },
+                height: chartH,
+                showlegend: false,
+                bargap: 0.35,
+                xaxis: Object.assign({}, plotlyLayout().xaxis || {}, {
+                    title: { text: "Market value (USD)", font: { size: 11, color: "rgba(226,232,240,0.7)" } },
+                    tickprefix: "$",
+                    separatethousands: true,
+                    gridcolor: "rgba(148,163,184,0.12)",
+                    zerolinecolor: "rgba(148,163,184,0.3)"
+                }),
+                yaxis: Object.assign({}, plotlyLayout().yaxis || {}, {
+                    automargin: true,
+                    tickfont: { size: 12 }
+                })
             });
             Plotly.newPlot(el, data, layout, PLOTLY_OPTS);
         }
