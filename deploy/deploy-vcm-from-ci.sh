@@ -37,5 +37,16 @@ mkdir -p data
 sudo -n /usr/bin/systemctl restart portfoliolab
 sudo -n /usr/bin/systemctl status portfoliolab --no-pager
 
-curl -fsS -I http://127.0.0.1:5000 >/dev/null
-echo "==> Health check passed on http://127.0.0.1:5000"
+# Gunicorn can take a couple of seconds to bind port 5000 after systemctl
+# returns, so retry the health check for up to ~30s before giving up.
+for i in $(seq 1 30); do
+  if curl -fsS -I http://127.0.0.1:5000 >/dev/null 2>&1; then
+    echo "==> Health check passed on http://127.0.0.1:5000 (after ${i}s)"
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "==> Health check FAILED: gunicorn did not answer on 127.0.0.1:5000 within 30s"
+sudo -n /usr/bin/systemctl status portfoliolab --no-pager || true
+exit 1
