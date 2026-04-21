@@ -12,12 +12,116 @@
     font-size: 13px;
 }
 
-.side-badge-buy {
-    color: var(--green);
+/* Buy and sell are neutral actions -- neither "good" nor "bad". We
+   differentiate them with a direction glyph instead of red/green. */
+.side-badge-buy,
+.side-badge-sell {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
 }
 
-.side-badge-sell {
-    color: var(--danger);
+.side-badge-buy::before {
+    content: "\2197";
+    margin-right: 6px;
+    opacity: 0.75;
+    font-weight: 600;
+}
+
+.side-badge-sell::before {
+    content: "\2198";
+    margin-right: 6px;
+    opacity: 0.75;
+    font-weight: 600;
+}
+
+/* Activity distribution histogram ------------------------------------------ */
+.tx-activity-card {
+    margin-top: 6px;
+    margin-bottom: 18px;
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border);
+}
+
+.tx-activity-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.tx-activity-head h2 {
+    margin: 0 0 4px 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.tx-activity-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tx-activity-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.tx-activity-controls fieldset {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+    margin: 0;
+    display: inline-flex;
+    gap: 2px;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.tx-activity-controls legend {
+    display: none;
+}
+
+.tx-activity-controls label {
+    position: relative;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 999px;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+.tx-activity-controls input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tx-activity-controls input[type="radio"]:checked + span,
+.tx-activity-controls label:has(input[type="radio"]:checked) {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+}
+
+#txActivityChart {
+    width: 100%;
+    height: 260px;
+}
+
+.tx-activity-empty {
+    color: var(--muted);
+    font-size: 13px;
+    padding: 20px 0;
+    text-align: center;
 }
 
 .asset-symbol {

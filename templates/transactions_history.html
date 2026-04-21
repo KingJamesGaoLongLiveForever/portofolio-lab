@@ -2,6 +2,7 @@
 {% block title %}PortfolioLab — Transaction History{% endblock %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/transactions.css') }}">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
 {% endblock %}
 {% block content %}
 <section class="page-shell">
@@ -46,6 +47,127 @@
         </div>
 
         {% if transactions %}
+            <section class="tx-activity-card" aria-label="Transaction amount distribution">
+                <div class="tx-activity-head">
+                    <div>
+                        <h2>Trade size distribution</h2>
+                        <p>Histogram of the executed notional (USD) for the transactions currently listed below. Hover a bar for the exact bin range.</p>
+                    </div>
+                    <div class="tx-activity-controls">
+                        <fieldset aria-label="Bin count">
+                            <legend>Bins</legend>
+                            <label><input type="radio" name="txBins" value="10"><span>10 bins</span></label>
+                            <label><input type="radio" name="txBins" value="20" checked><span>20 bins</span></label>
+                            <label><input type="radio" name="txBins" value="30"><span>30 bins</span></label>
+                        </fieldset>
+                        <fieldset aria-label="Aggregation">
+                            <legend>Y axis</legend>
+                            <label><input type="radio" name="txAgg" value="count" checked><span>Count</span></label>
+                            <label><input type="radio" name="txAgg" value="sum"><span>Total $</span></label>
+                        </fieldset>
+                    </div>
+                </div>
+                <div id="txActivityChart" role="img" aria-label="Histogram of transaction amounts"></div>
+                <div id="txActivityEmpty" class="tx-activity-empty" hidden>Not enough numeric data to plot a distribution.</div>
+            </section>
+
+            <script id="txAmountsData" type="application/json">{{ transactions | map(attribute='total_amount') | list | tojson }}</script>
+            <script>
+            (function () {
+                var raw;
+                try {
+                    raw = JSON.parse(document.getElementById("txAmountsData").textContent || "[]");
+                } catch (_e) { raw = []; }
+
+                var amounts = raw
+                    .map(function (v) { return Math.abs(Number(v)); })
+                    .filter(function (v) { return Number.isFinite(v) && v > 0; });
+
+                var chartEl = document.getElementById("txActivityChart");
+                var emptyEl = document.getElementById("txActivityEmpty");
+                if (!chartEl) return;
+                if (amounts.length === 0) {
+                    chartEl.hidden = true;
+                    if (emptyEl) emptyEl.hidden = false;
+                    return;
+                }
+
+                function layout() {
+                    return {
+                        paper_bgcolor: "transparent",
+                        plot_bgcolor: "rgba(0,0,0,0.2)",
+                        font: { color: "rgba(238, 245, 239, 0.9)", family: "Inter, system-ui, sans-serif", size: 12 },
+                        margin: { t: 10, r: 16, b: 40, l: 56 },
+                        bargap: 0.05,
+                        xaxis: {
+                            gridcolor: "rgba(255,255,255,0.06)",
+                            zeroline: false,
+                            tickprefix: "$",
+                            title: { text: "Executed amount (USD, absolute)", font: { size: 11 } },
+                        },
+                        yaxis: {
+                            gridcolor: "rgba(255,255,255,0.06)",
+                            zeroline: false,
+                            rangemode: "tozero",
+                        },
+                        showlegend: false,
+                    };
+                }
+
+                function currentControl(name) {
+                    var nodes = document.querySelectorAll('input[name="' + name + '"]');
+                    for (var i = 0; i < nodes.length; i++) if (nodes[i].checked) return nodes[i].value;
+                    return null;
+                }
+
+                function render() {
+                    var bins = parseInt(currentControl("txBins"), 10) || 20;
+                    var agg = currentControl("txAgg") || "count";
+                    var base = {
+                        type: "histogram",
+                        x: amounts,
+                        nbinsx: bins,
+                        histfunc: agg === "sum" ? "sum" : "count",
+                        y: agg === "sum" ? amounts : undefined,
+                        marker: {
+                            color: "rgba(255,255,255,0.22)",
+                            line: { color: "rgba(255,255,255,0.45)", width: 1 },
+                        },
+                        hovertemplate: agg === "sum"
+                            ? "%{x}: $%{y:,.0f}<extra></extra>"
+                            : "%{x}: %{y} trade(s)<extra></extra>",
+                    };
+                    var lay = layout();
+                    lay.yaxis.title = {
+                        text: agg === "sum" ? "Total notional in bin ($)" : "Number of transactions",
+                        font: { size: 11 },
+                    };
+                    if (agg === "sum") lay.yaxis.tickprefix = "$";
+                    Plotly.react(chartEl, [base], lay, { displayModeBar: false, responsive: true });
+                }
+
+                function mount() {
+                    if (typeof Plotly === "undefined") {
+                        setTimeout(mount, 50);
+                        return;
+                    }
+                    render();
+                    document.querySelectorAll('input[name="txBins"], input[name="txAgg"]').forEach(function (el) {
+                        el.addEventListener("change", render);
+                    });
+                    window.addEventListener("resize", function () {
+                        if (chartEl) Plotly.Plots.resize(chartEl);
+                    });
+                }
+
+                if (document.readyState === "loading") {
+                    document.addEventListener("DOMContentLoaded", mount);
+                } else {
+                    mount();
+                }
+            })();
+            </script>
+
             <div class="data-table-wrap">
                 <table class="data-table">
                     <thead>
