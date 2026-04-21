@@ -62,14 +62,26 @@ Reboot check: `sudo reboot`, log back in, `sudo systemctl status portfoliolab`.
 
 ```bash
 ~/install-ci-sudoers.sh
+# Then confirm the rule is actually effective — NOT shadowed by /etc/sudoers:
+sudo -l -U cg402
+sudo -k && sudo -n /usr/bin/systemctl status portfoliolab --no-pager
 ```
+
+If the second command still asks for a password, `/etc/sudoers` probably
+contains a trailing `cg402 ALL=(ALL) ALL` line that overrides
+`/etc/sudoers.d/portfoliolab-ci`. Fix: `sudo visudo` and append the
+three `NOPASSWD` lines from `deploy/install-ci-sudoers.sh` to the very
+end of `/etc/sudoers`. See `deploy/VCM.md` section 9.2.
 
 Then in **GitLab → Settings → CI/CD → Variables**, add:
 
 - `VCM_HOST=vcm-53060.vm.duke.edu`
 - `VCM_USER=cg402`
-- `VCM_SSH_PRIVATE_KEY=<private key for a deploy SSH key>`
+- `VCM_SSH_PRIVATE_KEY_B64=<base64 of a password-less ed25519 private key>`
+  (on macOS: `base64 -i ~/.ssh/vcm_gitlab_ci | pbcopy`)
 
-The repo's `.gitlab-ci.yml` will then auto-deploy pushes to `main`.
+Mark `VCM_SSH_PRIVATE_KEY_B64` as **Masked + Protected**. The repo's
+`.gitlab-ci.yml` will then auto-deploy pushes to `main`. See
+`deploy/VCM.md` §9 for the full walkthrough and troubleshooting.
 
 Remember: VCM may **auto power-off at 6:00 AM** — turn VM on in the web UI before demos.

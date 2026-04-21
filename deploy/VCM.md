@@ -174,19 +174,43 @@ cd ~/portfoliolab && git pull && sudo systemctl restart portfoliolab
 
 ## 9. Automatic deploy from GitLab CI to VCM
 
-This repo includes a deploy job in **`.gitlab-ci.yml`** plus the remote helper
+This repo ships a deploy job in **`.gitlab-ci.yml`** plus a remote helper
 script **`deploy/deploy-vcm-from-ci.sh`**. Once the one-time setup below is
 done, every push to **`main`** will:
 
-1. run the unittest suite,
-2. SSH to the VCM,
-3. `git pull --ff-only` the configured branch,
-4. reinstall Python deps, and
-5. restart `portfoliolab`.
+1. run the unittest suite (stage `test`),
+2. SSH from GitLab's shared Docker runner to your VCM (stage `deploy_vcm`),
+3. `git pull --ff-only` the configured branch on the VM,
+4. `pip install -r requirements.txt` inside the VM's existing `.venv`,
+5. `sudo -n systemctl restart portfoliolab`, and
+6. `curl http://127.0.0.1:5000` as a health check (retries for up to 30s so
+   gunicorn has time to bind the port).
 
-### One-time VM setup
+The job is **skipped** on branches other than `main`, and on pushes where the
+CI/CD variables below are not set, so forks won't try to deploy.
 
-Run these on the VM after the app already works manually:
+### 9.1 Prerequisites on the VM
+
+Before enabling CI deploys, make sure the app **already runs manually** via
+systemd (sections 1–6 above). CI only pulls + restarts; it does not bootstrap
+a fresh VM. Specifically you need:
+
+- `/home/cg402/portfoliolab/` checked out from the GitLab repo, with a
+  working `.venv/` and `.env`,
+- `portfoliolab.service` installed under `/etc/systemd/system/` and enabled,
+- `cg402` able to `git pull` non-interactively (see 9.5).
+
+### 9.2 One-time VM setup — passwordless sudo for the two systemctl calls
+
+The CI job runs two commands via `sudo -n` on the VM:
+
+```
+sudo -n /usr/bin/systemctl restart portfoliolab
+sudo -n /usr/bin/systemctl status portfoliolab --no-pager
+```
+
+`sudo -n` means "fail immediately if you would have to prompt for a password",
+so these must be allowed without a password. Run the helper:
 
 ```bash
 cd ~/portfoliolab
@@ -194,48 +218,179 @@ chmod +x deploy/install-ci-sudoers.sh
 ./deploy/install-ci-sudoers.sh
 ```
 
-That installs a very small sudoers rule so CI can run:
+That installs `/etc/sudoers.d/portfoliolab-ci` (mode `0440`) with exactly
+three `NOPASSWD` rules — nothing broader.
 
-- `systemctl restart portfoliolab`
-- `systemctl status portfoliolab`
+**⚠️ Common pitfall (hit on this VM, 2026-04-20):** if `/etc/sudoers` already
+contains a blanket line such as
 
-without prompting for a password.
+```
+cg402 ALL=(ALL) ALL
+```
 
-### One-time GitLab CI/CD variables
+placed **after** the `@includedir /etc/sudoers.d` directive, that rule will
+be matched **last** and will **shadow** the `NOPASSWD` rules from
+`sudoers.d/`. Symptom: `sudo -l -U cg402` lists `(ALL) ALL` at the bottom,
+and `sudo -n /usr/bin/systemctl restart portfoliolab` still prints
+`sudo: a password is required`, even though `visudo -cf` says `parsed OK`.
+
+Verify with:
+
+```bash
+sudo -l -U cg402
+sudo grep -RHn cg402 /etc/sudoers /etc/sudoers.d/
+```
+
+If you see `(ALL) ALL` listed **after** the three `NOPASSWD` lines in
+`sudo -l`, fix it by running `sudo visudo` and appending the three rules to
+the **end** of `/etc/sudoers` itself (after the existing blanket line):
+
+```
+cg402 ALL=(root) NOPASSWD: /usr/bin/systemctl restart portfoliolab
+cg402 ALL=(root) NOPASSWD: /usr/bin/systemctl status portfoliolab
+cg402 ALL=(root) NOPASSWD: /usr/bin/systemctl status portfoliolab --no-pager
+```
+
+Then re-check:
+
+```bash
+sudo -k
+sudo -n /usr/bin/systemctl restart portfoliolab   # must not prompt
+```
+
+### 9.3 One-time GitLab CI/CD variables
 
 In **GitLab → Settings → CI/CD → Variables**, add:
 
-| Variable | Value |
-|----------|-------|
-| `VCM_HOST` | `vcm-53060.vm.duke.edu` |
-| `VCM_USER` | `cg402` |
-| `VCM_SSH_PRIVATE_KEY` | private key for a deploy SSH key that can log into the VM |
-| `VCM_APP_DIR` | `/home/cg402/portfoliolab` (optional; default already matches this repo) |
-| `VCM_DEPLOY_BRANCH` | `main` (optional; default is `main`) |
+| Variable | Example value | Notes |
+|----------|---------------|-------|
+| `VCM_HOST` | `vcm-53060.vm.duke.edu` | Public hostname of your VCM. |
+| `VCM_USER` | `cg402` | NetID = Linux user on the VM. |
+| `VCM_SSH_PRIVATE_KEY_B64` | *(base64 of an ed25519 private key)* | See 9.4. **Masked + Protected.** Type: **Variable** (not *File*). |
+| `VCM_APP_DIR` | `/home/cg402/portfoliolab` | Optional; default matches this repo. |
+| `VCM_DEPLOY_BRANCH` | `main` | Optional; default is `main`. |
 
-Recommended: mark the private key variable as **masked** and **protected**.
+> The private-key variable is stored **base64-encoded** because GitLab masks
+> and re-escapes raw multi-line secrets in ways that corrupt PEM newlines.
+> The CI job decodes it back with `base64 -d` before writing
+> `~/.ssh/id_ed25519`.
 
-### SSH key notes
+### 9.4 SSH deploy key — generate, install, encode
 
-Create a dedicated deploy key pair on your laptop:
+Do this **on your laptop**, not on the VM.
+
+**1) Generate a dedicated, password-less ed25519 key** (password-less is
+required so CI can use it unattended):
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/vcm_gitlab_ci -C "gitlab-ci-vcm"
+ssh-keygen -t ed25519 -f ~/.ssh/vcm_gitlab_ci -N "" -C "gitlab-ci-vcm-nopass"
 ```
 
-Append the **public** key to the VM:
+**2) Install the public half on the VM** so `cg402` accepts it:
 
 ```bash
 cat ~/.ssh/vcm_gitlab_ci.pub | ssh cg402@vcm-53060.vm.duke.edu \
-  'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'
+  'mkdir -p ~/.ssh && chmod 700 ~/.ssh \
+   && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'
 ```
 
-Then paste the **private** key into GitLab variable `VCM_SSH_PRIVATE_KEY`.
+Verify from your laptop:
 
-If the VM clone uses a private GitLab remote, make sure the VM itself can still
-run `git pull` non-interactively (for example via HTTPS with cached creds or a
-separate deploy key). For the public course repo URL, no extra Git auth is
-needed on the VM.
+```bash
+ssh -i ~/.ssh/vcm_gitlab_ci -o IdentitiesOnly=yes cg402@vcm-53060.vm.duke.edu 'hostname'
+# expected: vcm-53060
+```
+
+**3) Base64-encode the private key** and paste into the GitLab variable
+`VCM_SSH_PRIVATE_KEY_B64`:
+
+```bash
+base64 -i ~/.ssh/vcm_gitlab_ci | pbcopy   # macOS: now on clipboard
+# Linux:     base64 -w 0 ~/.ssh/vcm_gitlab_ci | xclip -selection clipboard
+```
+
+Paste as a single long line into GitLab → **Add variable**:
+
+- Key: `VCM_SSH_PRIVATE_KEY_B64`
+- Value: the base64 blob
+- Type: **Variable**
+- Flags: **Masked** ✅ **Protected** ✅
+- Environments: `All` (or just `main` if your pipeline is protected)
+
+### 9.5 Git auth on the VM
+
+The CI job runs `git pull` **as `cg402` on the VM**, not over the CI runner's
+SSH key. So the VM itself must be able to pull non-interactively. Easiest
+options:
+
+- **Public repo over HTTPS** (course default): nothing to do.
+- **Private repo via a VM-local SSH deploy key**: `ssh-keygen` on the VM,
+  add that public key as a *Deploy Key* on the GitLab project (read-only),
+  and set the repo's `origin` to the `git@gitlab.oit.duke.edu:…` form.
+- **Private repo via HTTPS + cached credentials**: `git config --global
+  credential.helper store` and do one manual `git pull` to seed the
+  credentials file.
+
+If `git pull` on the VM ever prompts for a password, CI will hang/fail.
+
+### 9.6 Health check timing (why it retries)
+
+Right after `systemctl restart`, systemd reports the service as `active
+(running)` within **milliseconds**, but gunicorn itself needs ~1–2 seconds
+before it actually `listen()`s on `0.0.0.0:5000`. The first version of this
+project curled the port immediately and failed with
+`curl: (7) Failed to connect ... port 5000`. The current
+`deploy/deploy-vcm-from-ci.sh` retries `curl -fsS -I http://127.0.0.1:5000`
+once per second for **up to 30 seconds**, and only fails the pipeline if
+gunicorn never answers. No action needed — just know the deploy log will
+print `Health check passed ... (after Ns)` for a small `N`.
+
+### 9.7 Triggering and watching a deploy
+
+After the one-time setup:
+
+```bash
+git push origin main
+```
+
+Then watch **GitLab → Build → Pipelines**. The pipeline has two jobs:
+
+- `test` — unittests in a clean Debian container. Must pass.
+- `deploy_vcm` — SSHes to the VCM. Runs only if `test` passed **and** the
+  required CI/CD variables are present on the branch.
+
+A typical healthy `deploy_vcm` log ends with:
+
+```
+Started portfoliolab.service - PortfolioLab (Flask + gunicorn).
+==> Health check passed on http://127.0.0.1:5000 (after 2s)
+```
+
+### 9.8 Troubleshooting cheatsheet
+
+| Symptom in CI log | Likely cause | Fix |
+|-------------------|--------------|-----|
+| `Permission denied (publickey)` during SSH | Public key not on VM, or `VCM_USER`/`VCM_HOST` wrong | Re-run the `cat … >> authorized_keys` step in 9.4; test from laptop first |
+| Key parsing errors, or SSH logs `identity file … type -1` | `VCM_SSH_PRIVATE_KEY_B64` not valid base64, or you pasted the **public** key | `base64 -i` the private key again; variable must decode to `-----BEGIN OPENSSH PRIVATE KEY-----` |
+| `sudo: a password is required` | `sudoers.d` rule shadowed by `/etc/sudoers` — see 9.2 | Append `NOPASSWD` rules to end of `/etc/sudoers` via `visudo` |
+| `git pull` prompts for credentials / hangs | VM cannot auth to GitLab non-interactively | See 9.5 |
+| `curl: (7) Failed to connect to 127.0.0.1 port 5000` | gunicorn crashed on startup, or health check ran before bind | Tail `journalctl -u portfoliolab -e` on the VM; retry loop already covers slow startup |
+| Job never runs even after pushing to `main` | CI/CD variables missing or branch not `main` | Rule requires `$VCM_HOST && $VCM_USER && $VCM_SSH_PRIVATE_KEY_B64` to all be set |
+
+### 9.9 Disabling / re-enabling auto-deploy
+
+Auto-deploy is gated entirely by the presence of the CI/CD variables — no
+code change needed:
+
+- **Pause deploys:** delete (or rename) `VCM_SSH_PRIVATE_KEY_B64` in
+  GitLab CI/CD settings. `test` still runs on every push; `deploy_vcm` is
+  simply skipped.
+- **Rotate the deploy key:** generate a new key pair (9.4), replace
+  `authorized_keys` on the VM, overwrite the GitLab variable. The next
+  push uses the new key.
+- **VCM auto power-off:** Duke VCM may power machines off around 6 AM.
+  If deploys fail with SSH `Connection timed out`, log into
+  [vcm.duke.edu](https://vcm.duke.edu) and power the VM back on.
 
 ---
 
