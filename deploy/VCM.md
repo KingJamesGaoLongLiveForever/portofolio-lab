@@ -394,6 +394,117 @@ code change needed:
 
 ---
 
+## 10. Creating a dedicated admin account (for TA / grader handoff)
+
+The app stores a role on every user (`users.role`, defaulting to `'user'`).
+New accounts created via **`/register`** are always regular users. Admin
+pages (`/admin/*`) and the **Admin** nav link require `role = 'admin'`.
+
+For grading we want a **dedicated** admin login (not someone's personal
+account) that the TA can use end-to-end. The safe pattern is:
+
+1. **Register the account via the web UI** with an email you will share
+   with the TA.
+2. **Promote that account** to `role='admin'` by running a one-line SQL
+   update on the VM (this is the only step that cannot be done from the
+   browser, on purpose — no "become admin" button exists in the UI).
+3. **Hand the email + password** to the TA. Do **not** reuse your own
+   student account or your own password.
+
+The repo ships a small helper, `deploy/promote-admin.sh`, that makes
+step 2 safe and idempotent.
+
+### 10.1 Step-by-step
+
+**On your laptop, in a browser:**
+
+- Open `http://vcm-53060.vm.duke.edu:5000/register`
+- Create an account dedicated for grading, e.g.:
+  - username: `ta-admin`
+  - email: `ta-admin@portfoliolab.local` (any unique email works; you
+    control this account so the domain does not need to be real)
+  - password: a strong password you will share with the TA only
+
+**On the VM, promote that account:**
+
+```bash
+ssh cg402@vcm-53060.vm.duke.edu
+cd ~/portfoliolab
+git pull                              # make sure deploy/promote-admin.sh is present
+chmod +x deploy/promote-admin.sh      # first time only
+./deploy/promote-admin.sh ta-admin@portfoliolab.local
+```
+
+You will see something like:
+
+```
+Found user:
+  id        : 7
+  username  : ta-admin
+  email     : ta-admin@portfoliolab.local
+  role      : user
+  is_active : 1
+
+Promote this user to 'admin'? [y/N] y
+done. id=7 role is now: admin
+```
+
+**Verify in the browser:**
+
+- Log out of any existing session.
+- Log in at `/login` with the TA account.
+- The top nav should now show **Admin**, and `/admin/users`,
+  `/admin/transactions`, `/admin/analysis` should all return 200.
+
+### 10.2 What the script does (and does not)
+
+- ✅ Reads the existing user row by **exact email match** and prints it
+  before changing anything.
+- ✅ Is a no-op if the user is already an admin.
+- ✅ Asks for `y/N` confirmation before the `UPDATE`.
+- ❌ Does **not** create users, set passwords, or reset passwords —
+  those go through `/register` and `/admin/users/reset-password` so
+  they're subject to the app's validation and audit logging.
+- ❌ Does **not** remove admin — the decision is intentional; revoke by
+  running the one-liner below if ever needed.
+
+### 10.3 Raw SQL equivalents (if the script is unavailable)
+
+Promote:
+
+```bash
+sqlite3 ~/portfoliolab/data/portfoliolab.db \
+  "UPDATE users SET role = 'admin' WHERE email = 'ta-admin@portfoliolab.local';"
+```
+
+Revoke:
+
+```bash
+sqlite3 ~/portfoliolab/data/portfoliolab.db \
+  "UPDATE users SET role = 'user' WHERE email = 'ta-admin@portfoliolab.local';"
+```
+
+List all admins:
+
+```bash
+sqlite3 ~/portfoliolab/data/portfoliolab.db \
+  "SELECT id, username, email, is_active FROM users WHERE role = 'admin';"
+```
+
+### 10.4 Security notes
+
+- Never commit TA / admin passwords to git. Share them out-of-band (for
+  example, via the course's private Slack / email).
+- Prefer a **unique** password per grading handoff; rotate by logging in
+  to the TA account and changing it, or use `/admin/users/reset-password`
+  from another admin session.
+- The app already logs every login attempt as a structured JSON event
+  (`auth.login.success` / `auth.login.fail`) — you can confirm the TA
+  actually used the account by tailing `journalctl -u portfoliolab -e`
+  on the VM and grepping for the username.
+
+---
+
 ## Files in this repo
 
 | File | Purpose |
@@ -403,6 +514,7 @@ code change needed:
 | `deploy/deploy-vcm-from-ci.sh` | Run **from GitLab CI over SSH** to update the VM checkout and restart the service |
 | `deploy/install-ci-sudoers.sh` | Run **once on the VM** to allow non-interactive `systemctl restart/status portfoliolab` |
 | `deploy/install-systemd.sh` | Run **on the VM** (with sudo): install `portfoliolab.service` |
+| `deploy/promote-admin.sh` | Run **on the VM** to promote an existing user (by email) to `role='admin'`. See §10. |
 | `deploy/CG402-ONE-PAGE.md` | Copy-paste flow for host **vcm-53060** + user **cg402** |
 | `deploy/portfoliolab.service.cg402.example` | systemd unit for user **cg402**, **0.0.0.0:5000** |
 | `deploy/portfoliolab.service.example` | Generic template (127.0.0.1:8000) |
