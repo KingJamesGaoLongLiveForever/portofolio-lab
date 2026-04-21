@@ -277,7 +277,7 @@ class PortfolioLabAppTests(unittest.TestCase):
         self.assertIn("Portfolio analysis", html)
         self.assertIn("Overview", html)
         self.assertIn("cdn.plot.ly", html)
-        self.assertIn('data-dashboard-chart-mount="pie"', html)
+        self.assertIn('data-dashboard-chart-mount="allocation"', html)
         self.assertIn('data-dashboard-chart-mount="line"', html)
         self.assertIn("data-chart-window-control", html)
         self.assertIn("10D", html)

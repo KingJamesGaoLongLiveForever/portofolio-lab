@@ -52,9 +52,9 @@
         <article class="panel card">
             <div class="section-meta">Allocation snapshot</div>
             <h2 class="section-title">Where your capital is currently allocated</h2>
-            <p class="chart-caption">Weights reflect cash plus live market values of open positions.</p>
+            <p class="chart-caption">Weights reflect cash plus live market values of open positions. Rectangle area is proportional to dollar value — hover for exact amounts.</p>
             {% if analytics.pie.labels %}
-                <div class="chart-shell chart-shell-plotly" data-dashboard-chart-mount="pie"></div>
+                <div class="chart-shell chart-shell-plotly chart-shell-tall" data-dashboard-chart-mount="allocation"></div>
             {% else %}
                 <div class="empty-state">
                     <h3>No allocation data</h3>
@@ -243,18 +243,49 @@
             };
         }
 
-        function mountPie(el, analytics) {
+        function mountAllocation(el, analytics) {
             var pie = analytics.pie;
             if (!pie || !pie.labels || !pie.labels.length) return;
+
+            var labels = pie.labels.slice();
+            var values = pie.values.slice();
+            var total = values.reduce(function (acc, v) { return acc + (Number(v) || 0); }, 0) || 1;
+
+            // Treemap needs a single virtual root so every slice is a child of "Portfolio".
+            var rootLabel = "Portfolio";
+            var tmLabels = [rootLabel].concat(labels);
+            var tmParents = [""].concat(labels.map(function () { return rootLabel; }));
+            var tmValues = [0].concat(values);
+            var customdata = [[0, 0]].concat(values.map(function (v) {
+                var num = Number(v) || 0;
+                return [num, (num / total) * 100];
+            }));
+
             var data = [{
-                type: "pie",
-                labels: pie.labels,
-                values: pie.values,
-                hole: 0.45,
-                marker: { colors: ["rgba(30,215,96,0.85)", "rgba(96,165,250,0.85)", "rgba(251,191,36,0.85)", "rgba(244,114,182,0.85)", "rgba(167,139,250,0.85)", "rgba(45,212,191,0.85)"] },
-                textinfo: "label+percent",
+                type: "treemap",
+                labels: tmLabels,
+                parents: tmParents,
+                values: tmValues,
+                branchvalues: "total",
+                customdata: customdata,
+                texttemplate: "<b>%{label}</b><br>%{customdata[1]:.1f}%",
+                hovertemplate: "<b>%{label}</b><br>$%{customdata[0]:,.2f}<br>%{customdata[1]:.1f}% of portfolio<extra></extra>",
+                textfont: { size: 13 },
+                tiling: { packing: "squarify", pad: 2 },
+                marker: {
+                    colorscale: [
+                        [0, "rgba(96,165,250,0.55)"],
+                        [0.5, "rgba(129,140,248,0.75)"],
+                        [1, "rgba(167,139,250,0.95)"]
+                    ],
+                    line: { width: 1, color: "rgba(255,255,255,0.08)" }
+                },
+                pathbar: { visible: false }
             }];
-            var layout = Object.assign({}, plotlyLayout(), { showlegend: false });
+            var layout = Object.assign({}, plotlyLayout(), {
+                margin: { l: 8, r: 8, t: 8, b: 8 },
+                showlegend: false
+            });
             Plotly.newPlot(el, data, layout, PLOTLY_OPTS);
         }
 
@@ -360,8 +391,8 @@
 
             initDashboardTabs();
 
-            var pieEl = document.querySelector('[data-dashboard-chart-mount="pie"]');
-            if (pieEl) mountPie(pieEl, analytics);
+            var allocEl = document.querySelector('[data-dashboard-chart-mount="allocation"]');
+            if (allocEl) mountAllocation(allocEl, analytics);
 
             var lineHost = document.querySelector('[data-dashboard-chart-mount="line"]');
             var defaultWin = parseInt(lineHost && lineHost.getAttribute("data-default-window"), 10) || 30;
