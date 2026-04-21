@@ -34,8 +34,8 @@ pip install -r requirements.txt
 mkdir -p data
 
 # `sudo -n` fails fast if the one-time sudoers setup has not been done.
-sudo -n systemctl restart portfoliolab
-sudo -n systemctl status portfoliolab --no-pager
+sudo -n /usr/bin/systemctl restart portfoliolab
+sudo -n /usr/bin/systemctl status portfoliolab --no-pager
 
 curl -fsS -I http://127.0.0.1:5000 >/dev/null
 echo "==> Health check passed on http://127.0.0.1:5000"

@@ -13,6 +13,7 @@ TMP_FILE="$(mktemp)"
 cat >"$TMP_FILE" <<'EOF'
 cg402 ALL=(root) NOPASSWD: /usr/bin/systemctl restart portfoliolab
 cg402 ALL=(root) NOPASSWD: /usr/bin/systemctl status portfoliolab
+cg402 ALL=(root) NOPASSWD: /usr/bin/systemctl status portfoliolab --no-pager
 EOF
 
 sudo install -m 440 "$TMP_FILE" /etc/sudoers.d/portfoliolab-ci
