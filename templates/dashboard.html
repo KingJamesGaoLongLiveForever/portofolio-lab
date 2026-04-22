@@ -161,8 +161,13 @@
             <article class="panel card dashboard-analytics-metric" data-glossary-context="portfolio-sharpe">
                 <div class="section-meta">Risk-adjusted return</div>
                 <h2 class="section-title">Portfolio Sharpe ratio {{ glossary_term('Sharpe', 'Risk-adjusted excess return versus cash; higher often means more reward per unit of risk.') }}</h2>
-                <p class="analytics-sharpe-value">{{ '%.4f'|format(analytics.sharpe_ratio) }}</p>
-                <p class="chart-caption">Based on reconstructed daily portfolio values over the recent window (same risk-free assumption as the trade screen).</p>
+                <p class="analytics-sharpe-value">
+                    {% if analytics.has_sharpe_data %}{{ '%.4f'|format(analytics.sharpe_ratio) }}{% else %}N/A{% endif %}
+                </p>
+                <p class="chart-caption">
+                    Based on reconstructed daily portfolio values over the recent window (same risk-free assumption as the trade screen).
+                    {% if not analytics.has_sharpe_data %}{{ analytics.sharpe_status_note }}{% endif %}
+                </p>
             </article>
 
             <article class="panel card dashboard-analytics-wide">

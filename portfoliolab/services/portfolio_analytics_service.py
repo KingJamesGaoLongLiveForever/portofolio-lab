@@ -273,8 +273,9 @@ def build_dashboard_analytics(
             portfolio_indexed = [100.0 * p / p0 for p in paired_portfolio]
             spy_indexed = [100.0 * s / s0 for s in paired_spy]
 
+    has_sharpe_data = len(metric_portfolio) >= 3
     sharpe = 0.0
-    if len(metric_portfolio) >= 3:
+    if has_sharpe_data:
         sharpe = analysis_service.sharpe_ratio(metric_portfolio)
 
     user = portfolio_repository.get_user_by_id(db_path, user_id)
@@ -310,6 +311,12 @@ def build_dashboard_analytics(
 
     return {
         "sharpe_ratio": round(float(sharpe), 4),
+        "has_sharpe_data": has_sharpe_data,
+        "sharpe_status_note": (
+            ""
+            if has_sharpe_data
+            else "Sharpe appears after at least 3 post-trade portfolio values, so newly opened positions may show N/A for a day or two."
+        ),
         "line": {
             "dates": paired_dates,
             "portfolio_usd": [round(x, 2) for x in paired_portfolio],

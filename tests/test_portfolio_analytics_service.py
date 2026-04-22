@@ -126,6 +126,30 @@ class PortfolioAnalyticsServiceTests(unittest.TestCase):
         self.assertEqual(len(out["line"]["dates"]), len(days))
         self.assertEqual(out["line"]["dates"][0], days[0])
         self.assertEqual(out["sharpe_ratio"], expected_sharpe)
+        self.assertTrue(out["has_sharpe_data"])
+        self.assertEqual(out["sharpe_status_note"], "")
+
+    def test_sharpe_marks_insufficient_post_trade_history(self):
+        uid = self._user_id()
+        days = [
+            "2024-06-03",
+            "2024-06-04",
+            "2024-06-05",
+            "2024-06-06",
+        ]
+        aaa_closes = [100.0, 100.0, 100.2, 100.4]
+        for d, close in zip(days, aaa_closes, strict=True):
+            portfolio_repository.upsert_stock_bars(self.db_path, "AAA", [_bar(d, close)])
+            portfolio_repository.upsert_stock_bars(self.db_path, "SPY", [_bar(d, 400.0)])
+        self._buy(uid, "AAA", 10.0, 100.0, "2024-06-05 10:00:00")
+
+        out = build_dashboard_analytics(
+            self.db_path, uid, lookback_calendar_days=60, line_trading_days=30, rng_seed=8
+        )
+
+        self.assertEqual(out["sharpe_ratio"], 0.0)
+        self.assertFalse(out["has_sharpe_data"])
+        self.assertIn("at least 3 post-trade portfolio values", out["sharpe_status_note"])
 
     def test_line_series_respects_line_trading_days_cap(self):
         uid = self._user_id()

@@ -306,6 +306,17 @@ class PortfolioLabAppTests(unittest.TestCase):
         self.assertIn('data-glossary-context="efficient-frontier"', html)
         self.assertIn('data-glossary="Efficient Frontier"', html)
 
+    def test_dashboard_shows_na_when_sharpe_history_is_insufficient(self):
+        self.register_and_login()
+        response = self.client.get("/dashboard")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("N/A", html)
+        self.assertIn(
+            "Sharpe appears after at least 3 post-trade portfolio values",
+            html,
+        )
+
     def test_glossary_macro_renders_via_jinja(self):
         with self.app.app_context():
             src = (
