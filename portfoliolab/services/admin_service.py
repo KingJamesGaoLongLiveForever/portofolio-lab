@@ -40,6 +40,6 @@ def build_system_analysis_snapshot(db_path: str) -> dict:
         "system_wide_sharpe_note": (
             ""
             if system_wide_sharpe is not None
-            else "System-wide Sharpe appears after at least one account has enough post-trade history for a meaningful estimate."
+            else "System-wide Sharpe is hidden until at least one account has 10 post-trade daily returns. With less history, the annualized metric is too unstable to compare across accounts."
         ),
     }

@@ -313,9 +313,10 @@ class PortfolioLabAppTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn("N/A", html)
         self.assertIn(
-            "Sharpe appears after at least 3 post-trade portfolio values",
+            "Sharpe is hidden until the portfolio has at least 10 post-trade daily returns",
             html,
         )
+        self.assertIn("misleading extreme values", html)
 
     def test_glossary_macro_renders_via_jinja(self):
         with self.app.app_context():
@@ -539,7 +540,10 @@ class PortfolioLabAppTests(unittest.TestCase):
         self.assertIn("data-admin-total-notional", html)
         self.assertIn('data-admin-metric="system_wide_sharpe"', html)
         self.assertIn("N/A", html)
-        self.assertIn("System-wide Sharpe appears after at least one account", html)
+        self.assertIn(
+            "System-wide Sharpe is hidden until at least one account has 10 post-trade daily returns",
+            html,
+        )
 
     def test_trade_post_ignores_client_price_uses_server_reference(self):
         self.register_and_login()

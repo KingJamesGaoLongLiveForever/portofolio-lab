@@ -109,8 +109,32 @@ class PortfolioAnalyticsServiceTests(unittest.TestCase):
             "2024-06-11",
             "2024-06-12",
             "2024-06-13",
+            "2024-06-14",
+            "2024-06-17",
+            "2024-06-18",
+            "2024-06-19",
+            "2024-06-20",
+            "2024-06-21",
+            "2024-06-24",
         ]
-        aaa_closes = [100.0, 100.0, 100.0, 100.0, 100.0, 100.2, 100.4, 100.1, 100.3]
+        aaa_closes = [
+            100.0,
+            100.0,
+            100.0,
+            100.0,
+            100.0,
+            100.2,
+            100.4,
+            100.1,
+            100.3,
+            100.5,
+            100.8,
+            100.6,
+            100.9,
+            101.1,
+            101.0,
+            101.3,
+        ]
         for d, close in zip(days, aaa_closes, strict=True):
             portfolio_repository.upsert_stock_bars(self.db_path, "AAA", [_bar(d, close)])
             portfolio_repository.upsert_stock_bars(self.db_path, "SPY", [_bar(d, 400.0)])
@@ -120,7 +144,19 @@ class PortfolioAnalyticsServiceTests(unittest.TestCase):
             self.db_path, uid, lookback_calendar_days=60, line_trading_days=30, rng_seed=7
         )
 
-        expected_metric_window = [1_000_002.0, 1_000_004.0, 1_000_001.0, 1_000_003.0]
+        expected_metric_window = [
+            1_000_002.0,
+            1_000_004.0,
+            1_000_001.0,
+            1_000_003.0,
+            1_000_005.0,
+            1_000_008.0,
+            1_000_006.0,
+            1_000_009.0,
+            1_000_011.0,
+            1_000_010.0,
+            1_000_013.0,
+        ]
         expected_sharpe = round(analysis_service.sharpe_ratio(expected_metric_window), 4)
 
         self.assertEqual(len(out["line"]["dates"]), len(days))
@@ -149,7 +185,7 @@ class PortfolioAnalyticsServiceTests(unittest.TestCase):
 
         self.assertEqual(out["sharpe_ratio"], 0.0)
         self.assertFalse(out["has_sharpe_data"])
-        self.assertIn("at least 3 post-trade portfolio values", out["sharpe_status_note"])
+        self.assertIn("at least 10 post-trade daily returns", out["sharpe_status_note"])
 
     def test_line_series_respects_line_trading_days_cap(self):
         uid = self._user_id()

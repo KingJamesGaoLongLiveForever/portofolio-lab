@@ -20,6 +20,7 @@ BENCHMARK_SYMBOL = "SPY"
 STARTING_CASH = float(portfolio_repository.STARTING_CASH_BALANCE)
 LINE_TRADING_DAYS_DEFAULT = 30
 FRONTIER_MAX_SYMBOLS = 5
+MIN_SHARPE_DAILY_RETURNS = 10
 
 
 def _tx_date(created_at: str) -> date:
@@ -273,7 +274,8 @@ def build_dashboard_analytics(
             portfolio_indexed = [100.0 * p / p0 for p in paired_portfolio]
             spy_indexed = [100.0 * s / s0 for s in paired_spy]
 
-    has_sharpe_data = len(metric_portfolio) >= 3
+    metric_returns = _simple_returns_from_prices(metric_portfolio)
+    has_sharpe_data = len(metric_returns) >= MIN_SHARPE_DAILY_RETURNS
     sharpe = 0.0
     if has_sharpe_data:
         sharpe = analysis_service.sharpe_ratio(metric_portfolio)
@@ -290,9 +292,8 @@ def build_dashboard_analytics(
         pie_values.append(round(float(h["market_value"]), 2))
 
     current_point = {"vol": 0.0, "ret": 0.0}
-    if len(metric_portfolio) >= 3:
-        dr = _simple_returns_from_prices(metric_portfolio)
-        vol, ret = _annualize_mean_vol_from_daily_simple(dr)
+    if len(metric_returns) >= 2:
+        vol, ret = _annualize_mean_vol_from_daily_simple(metric_returns)
         current_point = {"vol": vol, "ret": ret}
 
     frontier_points: list[dict[str, float]] = []
@@ -315,7 +316,7 @@ def build_dashboard_analytics(
         "sharpe_status_note": (
             ""
             if has_sharpe_data
-            else "Sharpe appears after at least 3 post-trade portfolio values, so newly opened positions may show N/A for a day or two."
+            else "Sharpe is hidden until the portfolio has at least 10 post-trade daily returns (about two weeks of market data). With fewer observations, the annualized ratio is too unstable and can swing to misleading extreme values."
         ),
         "line": {
             "dates": paired_dates,
