@@ -28,7 +28,12 @@
         </div>
         <div class="summary-card card">
             <span>System-wide Sharpe (value-weighted)</span>
-            <strong data-admin-metric="system_wide_sharpe">{% if analysis.system_wide_sharpe is not none %}{{ analysis.system_wide_sharpe }}{% else %}—{% endif %}</strong>
+            <strong data-admin-metric="system_wide_sharpe">
+                {% if analysis.has_system_wide_sharpe %}{{ analysis.system_wide_sharpe }}{% else %}N/A{% endif %}
+            </strong>
+            {% if not analysis.has_system_wide_sharpe %}
+            <p class="chart-caption">{{ analysis.system_wide_sharpe_note }}</p>
+            {% endif %}
         </div>
     </div>
 

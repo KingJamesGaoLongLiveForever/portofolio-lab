@@ -16,11 +16,9 @@ def build_system_analysis_snapshot(db_path: str) -> dict:
     for row in portfolio_repository.list_users_for_admin(db_path):
         uid = int(row["id"])
         analytics = portfolio_analytics_service.build_dashboard_analytics(db_path, uid)
-        if not analytics.get("has_line_data"):
+        if not analytics.get("has_sharpe_data"):
             continue
         series = analytics.get("line", {}).get("portfolio_usd") or []
-        if len(series) < 3:
-            continue
         w = max(float(series[-1]), 1.0)
         sharpes.append(float(analytics["sharpe_ratio"]))
         weights.append(w)
@@ -38,4 +36,10 @@ def build_system_analysis_snapshot(db_path: str) -> dict:
         "total_notional_volume": total_notional,
         "top_holdings": top,
         "system_wide_sharpe": system_wide_sharpe,
+        "has_system_wide_sharpe": system_wide_sharpe is not None,
+        "system_wide_sharpe_note": (
+            ""
+            if system_wide_sharpe is not None
+            else "System-wide Sharpe appears after at least one account has enough post-trade history for a meaningful estimate."
+        ),
     }

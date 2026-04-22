@@ -538,6 +538,8 @@ class PortfolioLabAppTests(unittest.TestCase):
         self.assertIn('data-admin-metric="transaction_count"', html)
         self.assertIn("data-admin-total-notional", html)
         self.assertIn('data-admin-metric="system_wide_sharpe"', html)
+        self.assertIn("N/A", html)
+        self.assertIn("System-wide Sharpe appears after at least one account", html)
 
     def test_trade_post_ignores_client_price_uses_server_reference(self):
         self.register_and_login()
