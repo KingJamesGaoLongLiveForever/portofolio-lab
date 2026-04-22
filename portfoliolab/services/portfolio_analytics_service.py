@@ -122,6 +122,22 @@ def _portfolio_values_for_calendar(
     return values
 
 
+def _trim_metric_window_to_first_transaction(
+    txs: Sequence[dict],
+    dates: Sequence[str],
+    portfolio_values: Sequence[float],
+) -> list[float]:
+    if not txs:
+        return list(portfolio_values)
+
+    first_tx_date = _tx_date(str(txs[0]["created_at"]))
+    return [
+        float(pv)
+        for ds, pv in zip(dates, portfolio_values, strict=True)
+        if date.fromisoformat(ds) >= first_tx_date
+    ]
+
+
 def _simple_returns_from_prices(prices: Sequence[float]) -> list[float]:
     out: list[float] = []
     for i in range(1, len(prices)):
@@ -245,6 +261,10 @@ def build_dashboard_analytics(
         paired_portfolio = paired_portfolio[-line_trading_days:]
         paired_spy = paired_spy[-line_trading_days:]
 
+    metric_portfolio = _trim_metric_window_to_first_transaction(
+        txs, paired_dates, paired_portfolio
+    )
+
     portfolio_indexed: list[float] = []
     spy_indexed: list[float] = []
     if paired_portfolio and paired_spy:
@@ -254,8 +274,8 @@ def build_dashboard_analytics(
             spy_indexed = [100.0 * s / s0 for s in paired_spy]
 
     sharpe = 0.0
-    if len(paired_portfolio) >= 3:
-        sharpe = analysis_service.sharpe_ratio(paired_portfolio)
+    if len(metric_portfolio) >= 3:
+        sharpe = analysis_service.sharpe_ratio(metric_portfolio)
 
     user = portfolio_repository.get_user_by_id(db_path, user_id)
     cash = float(user["cash_balance"]) if user else 0.0
@@ -269,8 +289,8 @@ def build_dashboard_analytics(
         pie_values.append(round(float(h["market_value"]), 2))
 
     current_point = {"vol": 0.0, "ret": 0.0}
-    if len(paired_portfolio) >= 3:
-        dr = _simple_returns_from_prices(paired_portfolio)
+    if len(metric_portfolio) >= 3:
+        dr = _simple_returns_from_prices(metric_portfolio)
         vol, ret = _annualize_mean_vol_from_daily_simple(dr)
         current_point = {"vol": vol, "ret": ret}
 
