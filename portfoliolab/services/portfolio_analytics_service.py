@@ -238,7 +238,8 @@ def build_dashboard_analytics(
     filled_by_symbol: dict[str, list[float | None]] = {
         BENCHMARK_SYMBOL: spy_filled,
     }
-    for sym in symbols_in_holdings:
+    replay_symbols = sorted(set(symbols_in_holdings) | {str(t["symbol"]).upper() for t in txs})
+    for sym in replay_symbols:
         filled_by_symbol[sym] = _forward_filled_series(
             calendar, _close_map_for_range(db_path, sym, start_d, end_d)
         )

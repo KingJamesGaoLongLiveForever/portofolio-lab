@@ -272,6 +272,21 @@ class PortfolioAnalyticsServiceTests(unittest.TestCase):
             [p["vol"] for p in b["frontier"]["frontier_points"][:5]],
         )
 
+    def test_history_includes_fully_sold_assets(self):
+        uid = self._user_id()
+        for d, price in [('2024-06-03',100.0),('2024-06-04',110.0),('2024-06-05',120.0)]:
+            portfolio_repository.upsert_stock_bars(self.db_path, 'AAA', [_bar(d,price)])
+            portfolio_repository.upsert_stock_bars(self.db_path, 'SPY', [_bar(d,400.0)])
+        self._buy(uid,'AAA',10,100,'2024-06-03 09:00:00')
+        conn=connect(self.db_path)
+        conn.execute("INSERT INTO transactions (user_id,symbol,asset_type,side,quantity,price,total_amount,current_price,created_at) VALUES (?, 'AAA','Stock','SELL',10,120,1200,120,'2024-06-05 12:00:00')",(uid,))
+        conn.execute("DELETE FROM holdings WHERE user_id=? AND symbol='AAA'",(uid,))
+        conn.execute("UPDATE users SET cash_balance=cash_balance+1200 WHERE id=?",(uid,))
+        conn.commit();conn.close()
+        out=build_dashboard_analytics(self.db_path,uid,lookback_calendar_days=30)
+        self.assertEqual(out['line']['dates'],['2024-06-03','2024-06-04','2024-06-05'])
+        self.assertEqual(out['line']['portfolio_usd'],[1000000.0,1000100.0,1000200.0])
+
 
 if __name__ == "__main__":
     unittest.main()
